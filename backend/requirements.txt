@@ -13,3 +13,4 @@ supabase
 twilio
 setuptools
 gunicorn==23.0.0
+pywebpush==2.5.0

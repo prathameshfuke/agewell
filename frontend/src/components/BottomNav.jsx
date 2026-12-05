@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 
 import { useAuth } from '../contexts/AuthContext'
+import { useT } from '../lib/i18n'
 
 const HIDDEN_PREFIXES = ['/auth', '/onboarding']
 
@@ -50,6 +51,7 @@ export default function BottomNav() {
   const navigate = useNavigate()
   const reduce = useReducedMotion()
   const nav = useNav()
+  const { t } = useT()
   if (!nav) return null
   const tabs = nav.tabs.filter((t) => !t.side)
 
@@ -75,7 +77,7 @@ export default function BottomNav() {
                 />
               )}
               <Icon aria-hidden="true" strokeWidth={1.75} className={`relative h-6 w-6 ${active ? 'text-primary' : tab.danger ? 'text-rose-600' : 'text-sage-600'}`} />
-              <span className={`relative whitespace-nowrap text-[12px] leading-none tracking-tight ${active ? 'text-primary' : 'text-sage-600'}`}>{tab.label}</span>
+              <span className={`relative whitespace-nowrap text-[12px] leading-none tracking-tight ${active ? 'text-primary' : 'text-sage-600'}`}>{nav.role === 'elderly' ? t(tab.label) : tab.label}</span>
             </button>
           )
         })}

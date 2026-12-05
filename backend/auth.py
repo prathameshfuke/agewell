@@ -4,6 +4,7 @@ A request must carry a valid Supabase access token. Any user id in the URL, quer
 JSON body must be the caller's own, or (for elders) belong to an elder the caller is
 linked to. Enforced centrally so individual routes cannot forget it.
 """
+import hmac
 import os
 import re
 import time
@@ -19,6 +20,7 @@ UUID_RE = re.compile(r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{
 MAX_JSON_BYTES = 64 * 1024  # JSON bodies are small; only multipart uploads may use the 10 MB app cap
 
 PUBLIC_PATHS = {'/', '/health', '/health/deps'}
+CRON_PATHS = {'/api/cron/reminders'}  # called by Supabase pg_cron with X-Cron-Secret, not a user token
 SELF_ONLY_KEYS = {'caregiver_id'}                      # must be the caller
 ELDER_KEYS = {'user_id', 'patient_id', 'elder_id', 'elderly_id'}  # caller or a linked elder
 SESSION_KEY = 'session_id'  # diagnosis session: its patient must be the caller or a linked elder
@@ -34,6 +36,8 @@ RATE_LIMITS = {
     '/api/prescriptions/upload': (10, 600),
     '/api/link/generate-code': (10, 600),
     '/api/link/join': (30, 600),
+    '/api/sos': (5, 600),
+    '/api/push/subscribe': (20, 600),
 }
 
 # ponytail: in-process caches (single gunicorn worker per instance). Use Redis if scaled out.
@@ -170,6 +174,12 @@ def authenticate():
         return None
     if os.getenv('REQUIRE_AUTH', '1') == '0' and os.getenv('FLASK_DEBUG') == '1':
         return None  # local-dev escape hatch: ignored unless FLASK_DEBUG=1, so a stray prod env var cannot open the API
+    if request.path in CRON_PATHS:
+        secret = os.getenv('CRON_SECRET', '')
+        given = request.headers.get('X-Cron-Secret', '')
+        if len(secret) < 32 or not hmac.compare_digest(given.encode(), secret.encode()):
+            return jsonify({'error': 'Not allowed.'}), 401
+        return None
     if request.is_json and (request.content_length or 0) > MAX_JSON_BYTES:
         return jsonify({'error': 'That request is too large.'}), 413
     if not SUPABASE_URL or not SERVICE_KEY:

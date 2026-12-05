@@ -184,6 +184,12 @@ export function AuthProvider({ children }) {
             }
 
             applyProfileState(data, preferredRole)
+
+            // Server-side reminders fire in the profile's timezone; keep it in step with this device.
+            const deviceTz = Intl.DateTimeFormat().resolvedOptions().timeZone
+            if (deviceTz && 'timezone' in data && data.timezone !== deviceTz) {
+                supabase.from('profiles').update({ timezone: deviceTz }).eq('id', userId).then(() => {}, () => {})
+            }
             return data
         } catch (err) {
             console.error('Profile fetch exception:', err)

@@ -122,6 +122,39 @@ q = _Q([{'id': link, 'elder_id': ELDER, 'caregiver_id': ME, 'status': 'active'}]
 lr.get_supabase_client = lambda: q
 assert call('/api/link/revoke', 'good', 'post', json={'link_id': link}) == 200 and q.updates == [{'status': 'revoked'}]  # caregiver leaves
 
+# Cron tick: only with the shared secret (no user token involved)
+import os as _o
+from routes import push_routes as pr
+class _RPC:
+    def __init__(self, rows): self.rows = rows
+    def rpc(self, *_a): return self
+    def execute(self): return type('R', (), {'data': self.rows})()
+sent = []
+pr.get_supabase_client = lambda: _RPC([{'kind': 'missed', 'log_id': 'x', 'elder_id': ELDER, 'medication_name': 'Metformin', 'dose_time': '08:00', 'recipients': [ELDER, ME]}])
+pr.push.send = lambda ids, title, body, **k: sent.append((ids, title)) or len(ids)
+_o.environ['CRON_SECRET'] = 's' * 40
+tc = app.test_client()
+assert tc.post('/api/cron/reminders').status_code == 401
+assert tc.post('/api/cron/reminders', headers={'X-Cron-Secret': 'wrong'}).status_code == 401
+assert tc.post('/api/cron/reminders', headers={'Authorization': 'Bearer good'}).status_code == 401   # a user token is not enough
+r = tc.post('/api/cron/reminders', headers={'X-Cron-Secret': 's' * 40})
+assert r.status_code == 200 and r.json == {'events': 1, 'pushed': 2} and sent == [([ELDER, ME], 'Missed dose: Metformin')]
+_o.environ['CRON_SECRET'] = 'short'
+assert tc.post('/api/cron/reminders', headers={'X-Cron-Secret': 'short'}).status_code == 401           # weak secret never accepted
+
+# SOS: only for yourself; phone numbers normalised for SMS
+assert call('/api/sos', 'good', 'post', json={'user_id': ELDER}) == 403
+assert pr._e164('98765 43210') == '+919876543210' and pr._e164('09876543210') == '+919876543210'
+assert pr._e164('+44 20 7946 0958') == '+442079460958' and pr._e164('12345') == '' and pr._e164(None) == ''
+
+# Push subscriptions are validated
+from services import push as _push
+for bad in (None, {}, {'endpoint': 'http://x', 'keys': {'p256dh': 'a', 'auth': 'b'}}, {'endpoint': 'https://x', 'keys': {}}):
+    try:
+        _push.save_subscription(ME, bad); raise SystemExit('accepted a bad subscription')
+    except ValueError:
+        pass
+
 # Service key aliases
 import importlib, os as _os
 _os.environ.pop('SUPABASE_SERVICE_KEY', None); _os.environ.pop('SUPABASE_SECRET_KEY', None); _os.environ['SUPABASE_SERVICE_ROLE_KEY'] = 'role'

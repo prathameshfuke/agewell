@@ -20,11 +20,13 @@ from routes import (
     prescription_routes,
     diagnosis_routes,
     linking_routes,
+    push_routes,
 )
 
 app.register_blueprint(prescription_routes.bp)
 app.register_blueprint(diagnosis_routes.bp)
 app.register_blueprint(linking_routes.bp)
+app.register_blueprint(push_routes.bp)
 
 @app.route('/health', methods=['GET'])
 def health_check():
