@@ -145,7 +145,7 @@ export function LangSwitch({ className = '' }) {
           lang={code}
           aria-pressed={l === code}
           onClick={() => setLang(code)}
-          className={`min-h-10 rounded-full px-3 text-base ${l === code ? 'bg-primary text-white' : 'text-sage-700'}`}
+          className={`min-h-12 rounded-full px-4 text-lg ${l === code ? 'bg-primary text-white' : 'text-sage-700'}`}
         >
           {label}
         </button>

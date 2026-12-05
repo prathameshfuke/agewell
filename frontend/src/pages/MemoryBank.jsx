@@ -110,7 +110,7 @@ export default function MemoryBank() {
       <div className="mb-4 flex flex-wrap gap-2">
         {[{ key: 'all', label: 'All' }, ...MEMORY_CATEGORIES].map((c) => (
           <button key={c.key} type="button" aria-pressed={filter === c.key} onClick={() => setFilter(c.key)}
-            className={`min-h-10 rounded-full px-3 text-base ${filter === c.key ? 'bg-primary-bg font-bold text-primary' : 'text-sage-700 hover:bg-paper-2'}`}>
+            className={`min-h-11 rounded-full px-3 text-base ${filter === c.key ? 'bg-primary-bg font-bold text-primary' : 'text-sage-700 hover:bg-paper-2'}`}>
             {tr(c.label)}
           </button>
         ))}

@@ -205,7 +205,7 @@ export default function DiagnosisReport() {
                         <AlertTriangle size={64} className="mb-4 animate-pulse" />
                         <h1 className="text-3xl font-bold text-center mb-3">Get help now</h1>
                         <p className="text-xl text-center text-rose-100 mb-8">{urgencyReason}</p>
-                        <p className="text-sm text-rose-200 mb-8 text-center">
+                        <p className="text-base text-rose-100 mb-8 text-center">
                             {alertSent
                                 ? 'Your family has been notified automatically.'
                                 : 'Please contact a caregiver and emergency services now.'}
@@ -241,8 +241,8 @@ export default function DiagnosisReport() {
                             <div className="mt-4 p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex items-start gap-3">
                                 <CheckCircle className="text-emerald-600 mt-0.5 shrink-0" size={20} />
                                 <div>
-                                    <p className="font-semibold text-emerald-800 text-sm">Family notified</p>
-                                    <p className="text-emerald-700 text-xs mt-0.5">
+                                    <p className="font-semibold text-emerald-800 text-base">Family notified</p>
+                                    <p className="text-emerald-800 text-base mt-0.5">
                                         Alert sent via {(alertChannels.length > 0 ? alertChannels.join(', ') : 'in_app')} to your registered contacts.
                                     </p>
                                 </div>
@@ -322,7 +322,7 @@ export default function DiagnosisReport() {
                     )}
                 </PageSection>
 
-                <div className="text-xs text-gray-400 text-center pb-2">
+                <div className="text-base text-sage-600 text-center pb-2">
                     {report.disclaimer || DISCLAIMER}
                 </div>
             </PageMain>

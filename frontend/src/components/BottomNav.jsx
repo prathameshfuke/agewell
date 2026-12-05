@@ -60,7 +60,7 @@ export default function BottomNav() {
 
   return (
     <nav aria-label="Main" className="bottom-nav z-40 lg:hidden">
-      <div className="mx-auto flex h-16 w-full max-w-2xl items-stretch gap-1 px-2">
+      <div className="mx-auto flex h-[72px] w-full max-w-2xl items-stretch gap-1 px-2">
         {tabs.map((tab) => {
           const active = isActive(nav.pathname, tab)
           const Icon = tab.icon
@@ -79,8 +79,8 @@ export default function BottomNav() {
                   className="absolute inset-0 rounded-2xl bg-primary-bg"
                 />
               )}
-              <Icon aria-hidden="true" strokeWidth={1.75} className={`relative h-6 w-6 ${active ? 'text-primary' : tab.danger ? 'text-rose-600' : 'text-sage-600'}`} />
-              <span className={`relative whitespace-nowrap text-[12px] leading-none tracking-tight ${active ? 'text-primary' : 'text-sage-600'}`}>{nav.role === 'elderly' ? t(tab.label) : tab.label}</span>
+              <Icon aria-hidden="true" strokeWidth={1.75} className={`relative h-7 w-7 ${active ? 'text-primary' : tab.danger ? 'text-rose-600' : 'text-sage-600'}`} />
+              <span className={`relative whitespace-nowrap text-sm font-bold leading-none tracking-tight ${active ? 'text-primary' : 'text-sage-600'}`}>{nav.role === 'elderly' ? t(tab.label) : tab.label}</span>
             </button>
           )
         })}

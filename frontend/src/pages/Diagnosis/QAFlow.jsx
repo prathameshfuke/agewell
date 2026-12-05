@@ -259,7 +259,7 @@ export default function QAFlow() {
                     <Card>
                         <div className="flex items-center justify-between gap-3 mb-3">
                             <div className="text-lg font-bold text-sage-800">Progress {progress}</div>
-                            <div className="text-sage-500 text-sm">Max {TOTAL_QUESTIONS} questions</div>
+                            <div className="text-sage-600 text-base">Max {TOTAL_QUESTIONS} questions</div>
                         </div>
                         <div className="w-full h-3 rounded-full bg-sage-100 overflow-hidden">
                             <motion.div
@@ -296,7 +296,7 @@ export default function QAFlow() {
                             <h2 className="text-2xl font-bold text-sage-900 leading-relaxed mb-4">{currentQuestion}</h2>
                             {audioBase64 && (
                                 <button onClick={() => playAudio(audioBase64)} disabled={isPlaying}
-                                    className="text-sm text-sage-600 underline mb-4">
+                                    className="text-base text-sage-700 min-h-11 underline mb-4">
                                     {isPlaying ? '🔊 Playing...' : '🔊 Replay question'}
                                 </button>
                             )}
