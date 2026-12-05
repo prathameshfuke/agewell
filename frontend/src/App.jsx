@@ -51,6 +51,7 @@ const CaregiverOnboarding = lazyWithRetry(() => import('./pages/CaregiverOnboard
 // Elder Pages
 const ElderDashboard = lazyWithRetry(() => import('./pages/ElderDashboard'))
 const ElderMeds = lazyWithRetry(() => import('./pages/ElderMeds'))
+const ManageMedicines = lazyWithRetry(() => import('./pages/ManageMedicines'))
 const ElderHistory = lazyWithRetry(() => import('./pages/ElderHistory'))
 const ElderEmergency = lazyWithRetry(() => import('./pages/ElderEmergency'))
 const ElderSummary = lazyWithRetry(() => import('./pages/ElderSummary'))
@@ -243,6 +244,9 @@ function AppRoutes() {
                 <Route path="/elder/meds" element={
                     <ProtectedRoute requiredRole="elderly"><ElderMeds /></ProtectedRoute>
                 } />
+                <Route path="/elder/meds/manage" element={
+                    <ProtectedRoute requiredRole="elderly"><ManageMedicines /></ProtectedRoute>
+                } />
                 <Route path="/elder/meds/history" element={
                     <ProtectedRoute requiredRole="elderly"><ElderHistory /></ProtectedRoute>
                 } />
@@ -293,6 +297,9 @@ function AppRoutes() {
                 } />
                 <Route path="/family/meds" element={
                     <ProtectedRoute requiredRole="caregiver"><FamilyMeds /></ProtectedRoute>
+                } />
+                <Route path="/family/meds/manage" element={
+                    <ProtectedRoute requiredRole="caregiver"><ManageMedicines /></ProtectedRoute>
                 } />
                 <Route path="/family/prescription/upload" element={
                     <ProtectedRoute requiredRole="caregiver"><PrescriptionUpload /></ProtectedRoute>
