@@ -1,4 +1,4 @@
-import { Activity, AlertTriangle, Bell, Home, HeartPulse, Pill, Stethoscope, User, Users } from 'lucide-react'
+import { Activity, AlertTriangle, Bell, BookHeart, Home, HeartPulse, Mic, Pill, Stethoscope, User, Users } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 
@@ -13,6 +13,8 @@ export const ELDER_TABS = [
   { key: 'meds', label: 'Meds', path: '/elder/meds', icon: Pill, match: ['/elder/meds'] },
   { key: 'symptoms', label: 'Symptoms', path: '/diagnosis/input', icon: Stethoscope, match: ['/diagnosis'] },
   { key: 'health', label: 'Health', path: '/elder/health', icon: HeartPulse, match: ['/elder/health'], side: true },
+  { key: 'assistant', label: 'Talk to AgeWell', path: '/elder/assistant', icon: Mic, match: ['/elder/assistant'], side: true },
+  { key: 'memories', label: 'Memory bank', path: '/elder/memories', icon: BookHeart, match: ['/elder/memories'], side: true },
   { key: 'emergency', label: 'Emergency', path: '/elder/emergency', icon: AlertTriangle, match: ['/elder/emergency'], danger: true },
   { key: 'profile', label: 'Profile', path: '/elder/settings', icon: User, match: ['/elder/settings', '/settings', '/link'] },
 ]
@@ -22,6 +24,7 @@ export const CAREGIVER_TABS = [
   { key: 'meds', label: 'Medicines', path: '/family/meds', icon: Pill, match: ['/family/meds', '/family/prescription'], side: true },
   { key: 'monitor', label: 'Monitor', path: '/family/health', icon: Activity, match: ['/family/health', '/caregiver/health'] },
   { key: 'alerts', label: 'Alerts', path: '/family/day-replay', icon: Bell, match: ['/family/day-replay', '/caregiver/day-replay'] },
+  { key: 'memories', label: 'Memory bank', path: '/family/memories', icon: BookHeart, match: ['/family/memories'], side: true },
   { key: 'members', label: 'Family', path: '/family/members', icon: Users, match: ['/family/members', '/family/permissions'], side: true },
   { key: 'profile', label: 'Profile', path: '/family/settings', icon: User, match: ['/family/settings', '/caregiver/settings', '/settings', '/link'] },
 ]

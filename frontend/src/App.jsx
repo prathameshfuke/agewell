@@ -80,6 +80,8 @@ const DiagnosisHistory = lazyWithRetry(() => import('./pages/Diagnosis/Diagnosis
 
 // Voice Memos (Shared or specific? Looks shared based on imports previously, but path was 'pages/VoiceMemos')
 const VoiceMemos = lazyWithRetry(() => import('./pages/VoiceMemos'))
+const MemoryBank = lazyWithRetry(() => import('./pages/MemoryBank'))
+const VoiceAssistant = lazyWithRetry(() => import('./pages/VoiceAssistant'))
 
 const normalizeRole = (role) => {
     if (!role) return null
@@ -259,6 +261,12 @@ function AppRoutes() {
                 <Route path="/elder/voice-memos" element={
                     <ProtectedRoute requiredRole="elderly"><VoiceMemos /></ProtectedRoute>
                 } />
+                <Route path="/elder/assistant" element={
+                    <ProtectedRoute requiredRole="elderly"><VoiceAssistant /></ProtectedRoute>
+                } />
+                <Route path="/elder/memories" element={
+                    <ProtectedRoute requiredRole="elderly"><MemoryBank /></ProtectedRoute>
+                } />
                 <Route path="/elder/symptoms" element={<Navigate to="/diagnosis/input" replace />} />
                 <Route path="/settings" element={
                     <ProtectedRoute><Settings /></ProtectedRoute>
@@ -297,6 +305,9 @@ function AppRoutes() {
                 } />
                 <Route path="/family/voice-memos" element={
                     <ProtectedRoute requiredRole="caregiver"><VoiceMemos /></ProtectedRoute>
+                } />
+                <Route path="/family/memories" element={
+                    <ProtectedRoute requiredRole="caregiver"><MemoryBank /></ProtectedRoute>
                 } />
 
                 {/* Caregiver compatibility aliases */}

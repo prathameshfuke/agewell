@@ -578,6 +578,46 @@ export const api = {
     },
 
     // ====== WELLNESS CHECK-INS ======
+    // ====== MEMORY BANK (elder + linked caregivers; RLS enforces access) ======
+    listMemories: async (elderId) => {
+        if (!supabase || !elderId) return { success: false, error: 'Not signed in.' }
+        const { data, error } = await supabase
+            .from('memories')
+            .select('id, category, content, source, created_at, created_by')
+            .eq('elder_id', elderId)
+            .order('created_at', { ascending: false })
+            .limit(500)
+        return error ? { success: false, error: error.message } : { success: true, memories: data || [] }
+    },
+
+    addMemory: async (elderId, createdBy, category, content) => {
+        if (!supabase) return NO_SUPABASE
+        const { data, error } = await supabase
+            .from('memories')
+            .insert({ elder_id: elderId, created_by: createdBy, category, content: content.trim() })
+            .select('id, category, content, source, created_at, created_by')
+            .single()
+        return error ? { success: false, error: error.message } : { success: true, memory: data }
+    },
+
+    deleteMemory: async (memoryId) => {
+        if (!supabase) return NO_SUPABASE
+        const { error } = await supabase.from('memories').delete().eq('id', memoryId)
+        return error ? { success: false, error: error.message } : { success: true }
+    },
+
+    // ====== VOICE ASSISTANT (backend: Sarvam with Groq/Bhashini fallbacks) ======
+    // Pass text (from the browser's own speech recognition, free) or an audio Blob (server transcribes).
+    askAssistant: async (userId, { text, audio, language, history }) => {
+        const body = new FormData()
+        body.append('user_id', userId)
+        body.append('language', language)
+        body.append('history', JSON.stringify(history || []))
+        if (text) body.append('text', text)
+        if (audio) body.append('audio', audio, `speech.${(audio.type || '').includes('mp4') ? 'm4a' : 'webm'}`)
+        return fetchApi('/assistant/ask', { method: 'POST', body })
+    },
+
     submitCheckIn: async (userId, mood) => {
         if (useSupabase) {
             try {
