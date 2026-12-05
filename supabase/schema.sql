@@ -1,5 +1,7 @@
 -- AgeWell+ Database Schema for Supabase
--- Run this in Supabase SQL Editor
+-- Run this in Supabase SQL Editor, then every file in migrations/ in order (all are idempotent).
+-- Access rule: a caregiver reaches an elder's data only through an ACTIVE caregiver_links row.
+-- profiles.linked_elderly_id only says which elder the caregiver UI shows; it grants nothing.
 
 -- Enable necessary extensions
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
@@ -355,22 +357,13 @@ STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT COALESCE(
-    (
-      SELECT cl.elder_id
-      FROM public.caregiver_links cl
-      WHERE cl.caregiver_id = auth.uid()
-        AND cl.status = 'active'
-      ORDER BY cl.linked_at DESC NULLS LAST, cl.created_at DESC
-      LIMIT 1
-    ),
-    (
-      SELECT p.linked_elderly_id
-      FROM public.profiles p
-      WHERE p.id = auth.uid()
-      LIMIT 1
-    )
-  );
+  SELECT cl.elder_id
+  FROM public.caregiver_links cl
+  WHERE cl.caregiver_id = auth.uid()
+    AND cl.status = 'active'
+  ORDER BY (cl.elder_id = (SELECT p.linked_elderly_id FROM public.profiles p WHERE p.id = auth.uid())) DESC NULLS LAST,
+           cl.linked_at DESC NULLS LAST, cl.created_at DESC
+  LIMIT 1;
 $$;
 
 CREATE OR REPLACE FUNCTION public.can_access_user(target_user_id UUID)
@@ -387,12 +380,6 @@ AS $$
         WHERE cl.caregiver_id = auth.uid()
           AND cl.elder_id = target_user_id
           AND cl.status = 'active'
-      )
-      OR target_user_id = (
-        SELECT p.linked_elderly_id
-        FROM public.profiles p
-        WHERE p.id = auth.uid()
-        LIMIT 1
       );
 $$;
 
@@ -419,17 +406,12 @@ CREATE POLICY "Caregivers can view linked elders via caregiver_links" ON profile
     )
   );
 
--- Caregiver links: participants can view links, elders can create/update own links
+-- Caregiver links: participants can read; creating, joining and revoking go through the backend (service_role)
 DROP POLICY IF EXISTS "Participants can view caregiver links" ON caregiver_links;
 DROP POLICY IF EXISTS "Elders can create caregiver links" ON caregiver_links;
 DROP POLICY IF EXISTS "Elders can update caregiver links" ON caregiver_links;
 CREATE POLICY "Participants can view caregiver links" ON caregiver_links FOR SELECT
   USING (elder_id = auth.uid() OR caregiver_id = auth.uid());
-CREATE POLICY "Elders can create caregiver links" ON caregiver_links FOR INSERT
-  WITH CHECK (elder_id = auth.uid());
-CREATE POLICY "Elders can update caregiver links" ON caregiver_links FOR UPDATE
-  USING (elder_id = auth.uid())
-  WITH CHECK (elder_id = auth.uid());
 
 -- App settings: users can only access their own setting rows
 DROP POLICY IF EXISTS "Users can view own app settings" ON app_settings;
@@ -457,7 +439,7 @@ CREATE POLICY "Medication owner has full access" ON medications FOR ALL USING (u
 -- Caregivers can manage linked elderly's medications
 DROP POLICY IF EXISTS "Caregivers can manage linked medications" ON medications;
 CREATE POLICY "Caregivers can manage linked medications" ON medications FOR ALL
-  USING (user_id = public.current_linked_elderly_id());
+  USING (public.can_access_user(user_id));
 
 -- Slots: Access through device ownership
 DROP POLICY IF EXISTS "Slot access via device" ON dispenser_slots;
@@ -484,10 +466,26 @@ DROP POLICY IF EXISTS "Alert access" ON alerts;
 CREATE POLICY "Alert access" ON alerts FOR ALL
   USING (public.can_access_user(user_id));
 
--- Voice memos: Sender and receiver
+-- Voice memos: sender and receiver read; the sender must be the caller and may only address someone
+-- they can access (or, for an elder, one of their active caregivers)
 DROP POLICY IF EXISTS "Voice memo access" ON voice_memos;
-CREATE POLICY "Voice memo access" ON voice_memos FOR ALL
+DROP POLICY IF EXISTS voice_memos_select ON voice_memos;
+DROP POLICY IF EXISTS voice_memos_insert ON voice_memos;
+DROP POLICY IF EXISTS voice_memos_update ON voice_memos;
+DROP POLICY IF EXISTS voice_memos_delete ON voice_memos;
+CREATE POLICY voice_memos_select ON voice_memos FOR SELECT
   USING (from_user_id = auth.uid() OR to_user_id = auth.uid());
+CREATE POLICY voice_memos_insert ON voice_memos FOR INSERT
+  WITH CHECK (
+    from_user_id = auth.uid()
+    AND (public.can_access_user(to_user_id)
+         OR EXISTS (SELECT 1 FROM caregiver_links cl
+                    WHERE cl.elder_id = auth.uid() AND cl.caregiver_id = to_user_id AND cl.status = 'active')));
+CREATE POLICY voice_memos_update ON voice_memos FOR UPDATE
+  USING (from_user_id = auth.uid() OR to_user_id = auth.uid())
+  WITH CHECK (from_user_id = auth.uid() OR to_user_id = auth.uid());
+CREATE POLICY voice_memos_delete ON voice_memos FOR DELETE
+  USING (from_user_id = auth.uid());
 
 -- Wellness check-ins
 DROP POLICY IF EXISTS "Checkin access" ON wellness_checkins;

@@ -85,10 +85,8 @@ def _load_caregiver_profiles(caregiver_ids: List[str]) -> Dict[str, Dict[str, An
 
 
 def get_family_contacts(patient_id: str) -> List[Dict[str, Any]]:
-    """
-    Returns caregivers linked to a patient: caregiver_links first, then caregiver_relationships,
-    then profiles.linked_elderly_id.
-    """
+    """Caregivers with an ACTIVE caregiver_links row for the patient. Nothing else counts:
+    profiles.linked_elderly_id is only a UI pointer and must never route health alerts."""
     client = _get_client()
 
     relation_rows: List[Dict[str, Any]] = []
@@ -107,40 +105,6 @@ def get_family_contacts(patient_id: str) -> List[Dict[str, Any]]:
         ]
     except Exception:
         relation_rows = []
-
-    if not relation_rows:
-        try:
-            relationship_response = (
-                client.table("caregiver_relationships")
-                .select("caregiver_id, relation")
-                .eq("elder_id", patient_id)
-                .execute()
-            )
-            relation_rows = relationship_response.data or []
-        except Exception:
-            relation_rows = []
-
-    if not relation_rows:
-        try:
-            fallback_response = (
-                client.table("profiles")
-                .select("id, full_name, phone")
-                .eq("linked_elderly_id", patient_id)
-                .eq("role", "caregiver")
-                .execute()
-            )
-            relation_rows = [
-                {
-                    "caregiver_id": row.get("id"),
-                    "relation": "Caregiver",
-                    "full_name": row.get("full_name"),
-                    "phone": row.get("phone"),
-                }
-                for row in (fallback_response.data or [])
-                if row.get("id")
-            ]
-        except Exception:
-            relation_rows = []
 
     caregiver_ids = [row.get("caregiver_id") for row in relation_rows if row.get("caregiver_id")]
     profile_map = _load_caregiver_profiles(caregiver_ids)

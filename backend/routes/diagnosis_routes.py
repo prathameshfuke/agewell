@@ -12,50 +12,18 @@ from services.groq_service import (
     get_next_question,
 )
 from services.gemini_service import analyze_medical_image
-from services.notification_service import NotificationService
+from services.settings_service import get_supabase_client
 from services.pdf_service import generate_diagnosis_pdf
 from services.uploads import read_image
-from services.settings_service import get_user_setting
 
 bp = Blueprint('diagnosis', __name__, url_prefix='/api/diagnosis')
 
-notification_service = NotificationService()
 MAX_SESSIONS_PER_DAY = 9999
 
 
 def _clean_name(value):
     """Display name from the client: one line, bounded (it ends up in SMS, email and PDF)."""
     return ' '.join(str(value or '').split())[:80] or 'Patient'
-
-
-def _get_header_ai_keys():
-    return {
-        'groq_api_key': (request.headers.get('X-User-Groq-Key') or '').strip(),
-        'gemini_api_key': (request.headers.get('X-User-Gemini-Key') or '').strip(),
-    }
-
-
-def _safe_user_setting_lookup(user_id: str, key_name: str) -> str:
-    try:
-        return (get_user_setting(user_id, key_name) or '').strip()
-    except Exception as exc:
-        print(f'Warning: unable to read app setting {key_name}: {type(exc).__name__}')
-        return ''
-
-
-def _resolve_user_ai_keys(patient_id: str):
-    header_keys = _get_header_ai_keys()
-
-    if not patient_id:
-        return header_keys
-
-    user_groq_key = _safe_user_setting_lookup(patient_id, 'GROQ_API_KEY')
-    user_gemini_key = _safe_user_setting_lookup(patient_id, 'GEMINI_API_KEY')
-
-    return {
-        'groq_api_key': user_groq_key or header_keys['groq_api_key'],
-        'gemini_api_key': user_gemini_key or header_keys['gemini_api_key'],
-    }
 
 
 @bp.route('/start', methods=['POST'])
@@ -75,8 +43,6 @@ def start_session():
         if not raw_complaint:
             return jsonify({'error': 'Complaint cannot be empty'}), 400
 
-        ai_keys = _resolve_user_ai_keys(patient_id)
-
         daily_count = session_store.get_daily_count(patient_id)
         if daily_count >= MAX_SESSIONS_PER_DAY:
             return jsonify({
@@ -85,7 +51,6 @@ def start_session():
 
         result = extract_symptoms_and_first_question(
             raw_complaint,
-            api_key=ai_keys['groq_api_key'],
         )
         session = session_store.create_session(
             patient_id,
@@ -139,8 +104,6 @@ def submit_answer():
         if not current_question:
             return jsonify({'error': 'current_question is required'}), 400
 
-        ai_keys = _resolve_user_ai_keys(session['patient_id'])
-
         updated_session = session_store.append_qa(session_id, current_question, answer)
         if not updated_session:
             return jsonify({'error': 'Session not found'}), 404
@@ -150,7 +113,6 @@ def submit_answer():
         result = get_next_question(
             updated_session.get('raw_complaint', ''),
             qa_pairs,
-            api_key=ai_keys['groq_api_key'],
         )
 
         next_step = min(len(qa_pairs) + 1, 8)
@@ -195,13 +157,11 @@ def upload_image():
         if 'image' not in request.files:
             return jsonify({'error': 'No image provided'}), 400
 
-        ai_keys = _resolve_user_ai_keys(session['patient_id'])
-
         try:
             _, image_bytes = read_image(request.files['image'])
         except ValueError as exc:
             return jsonify({'error': str(exc)}), 400
-        result = analyze_medical_image(image_bytes, api_key=ai_keys['gemini_api_key'])
+        result = analyze_medical_image(image_bytes)
 
         session_store.update_session(session_id, {
             'image_observations': result.get('observations', ''),
@@ -243,14 +203,11 @@ def generate_report():
         if not session:
             return jsonify({'error': 'Session not found'}), 404
 
-        ai_keys = _resolve_user_ai_keys(session['patient_id'])
-
         report = generate_diagnosis_report(
             session['raw_complaint'],
             session.get('qa_pairs', []),
             session.get('image_observations'),
             medications,
-            api_key=ai_keys['groq_api_key'],
         )
 
         # If image analysis flagged urgent, upgrade urgency if model report is lower urgency.
@@ -400,29 +357,20 @@ def share_report():
 
         patient_name = _clean_name(data.get('patient_name'))
 
-        contacts = get_family_contacts(session['patient_id'])
-        notified = 0
-        for contact in contacts:
-            if not contact.get('phone'):
-                continue
-
-            notification_service.send_alert_notification(
-                alert={
-                    'title': 'Symptom Summary Shared',
-                    'severity': 'medium',
-                    'message_elderly': 'Your symptom summary has been shared with your caregiver.',
-                    'message_caregiver': (
-                        f'Symptom summary shared for {patient_name}. '
-                        f"Urgency: {session.get('urgency_level', 'ROUTINE')}"
-                    ),
-                },
-                user_phone=None,
-                caregiver_phone=contact.get('phone'),
-            )
-            notified += 1
+        # One alert on the elder's account: every linked caregiver's dashboard shows it live (realtime on alerts).
+        notified = len(get_family_contacts(session['patient_id']))
+        if notified:
+            get_supabase_client().table('alerts').insert({
+                'user_id': session['patient_id'],
+                'alert_type': 'health',
+                'severity': 'medium',
+                'title': 'Symptom summary shared',
+                'message': f"{patient_name} shared a symptom summary. Urgency: {session.get('urgency_level', 'ROUTINE')}.",
+            }).execute()
 
         log_event(session['patient_id'], session_id, 'alert_sent', {
             'trigger': 'manual_share',
+            'channel': 'in_app',
             'urgency_level': session.get('urgency_level', 'ROUTINE'),
             'caregivers_notified': notified,
         })

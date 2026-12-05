@@ -130,7 +130,10 @@ export default function DiagnosisReport() {
         setSharing(false)
 
         if (res.success) {
-            setShareMessage('Shared with caregiver successfully.')
+            const n = res.caregivers_notified || 0
+            setShareMessage(n
+                ? `Shared with ${n} caregiver${n === 1 ? '' : 's'}. They will see it on their dashboard.`
+                : 'No caregiver is linked yet. Share a pairing code to add one.')
         } else {
             setShareMessage(res.error || 'Could not share report.')
         }

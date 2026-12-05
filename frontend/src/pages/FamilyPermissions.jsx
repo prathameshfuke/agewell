@@ -26,7 +26,7 @@ export default function FamilyPermissions() {
                     ))}
                 </ul>
                 <p className="mt-6 max-w-xl text-ink-2">
-                    Location is not collected. Per-person sharing controls are not available yet. To remove someone, ask the elder to unlink them.
+                    Location is not collected. Per-person sharing controls are not available yet. The elder can remove anyone from the Pairing code page, and a caregiver can leave from there too. Access ends right away.
                 </p>
                 <button type="button" onClick={() => navigate('/family/members')} className={`btn-secondary btn-sm mt-6 ${lone}`}>View care team</button>
             </section>

@@ -244,6 +244,11 @@ export const api = {
         })
     },
 
+    revokeLink: async (linkId) => fetchApi('/link/revoke', {
+        method: 'POST',
+        body: JSON.stringify({ link_id: linkId })
+    }),
+
     // ====== MEDICATIONS ======
     getMedications: async (userId) => {
         if (useSupabase) {

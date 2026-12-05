@@ -26,7 +26,7 @@ const VIEWS = [
     art: hands,
     alt: 'A younger hand resting on an older hand',
     points: [
-      'Alerts when a dose is missed or a reading looks unusual.',
+      'See today\'s doses at a glance: what was taken and what was skipped.',
       'Medication adherence and health trends over the past week.',
       'Prescription upload: scan a prescription and review the medicines before they are saved.',
       'A 4-digit PIN keeps caregiver mode private, even on a shared phone.',

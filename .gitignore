@@ -89,3 +89,8 @@ stitch_elder_dashboard/
 
 .vercel
 .env*
+
+# Never commit patient documents or research scratch
+prescription/
+research_notes/
+reports/

@@ -119,6 +119,28 @@ export default function CaregiverLink() {
     }
   }
 
+  const handleRemove = async (row, name) => {
+    const question = isElder
+      ? `Remove ${name}? They will stop seeing your health information right away.`
+      : `Stop caring for ${name}? You will no longer see their health information.`
+    if (!window.confirm(question)) return
+
+    setNotice('')
+    setError('')
+    setWorking(true)
+    try {
+      const response = await api.revokeLink(row.id)
+      if (!response?.success) throw new Error(response?.error || 'Could not remove this link')
+      setNotice(isElder ? `${name} was removed.` : `You stopped caring for ${name}.`)
+      if (!isElder) await refreshProfile()
+      await loadData()
+    } catch (err) {
+      setError(err.message || 'Could not remove this link')
+    } finally {
+      setWorking(false)
+    }
+  }
+
   const codeChars = (linkCode || '------').slice(0, 6).split('')
 
   return (
@@ -195,10 +217,22 @@ export default function CaregiverLink() {
               <ul className="mt-2 divide-y divide-line">
                 {links.map((row) => {
                   const person = isElder ? row.caregiver : row.elder
+                  const name = person?.full_name || 'Unnamed account'
                   return (
-                    <li key={row.id} className="py-3">
-                      <p className="text-lg">{person?.full_name || 'Unnamed account'}</p>
-                      <p className="text-ink-2">{row.status}</p>
+                    <li key={row.id} className="flex items-center gap-4 py-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-lg">{name}</p>
+                        <p className="text-ink-2">{row.status}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleRemove(row, name)}
+                        disabled={working}
+                        className="btn-secondary btn-sm"
+                        aria-label={isElder ? `Remove ${name}` : `Stop caring for ${name}`}
+                      >
+                        {isElder ? 'Remove' : 'Leave'}
+                      </button>
                     </li>
                   )
                 })}

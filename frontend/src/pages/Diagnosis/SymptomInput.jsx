@@ -133,6 +133,8 @@ export default function SymptomInput() {
         }
     })
     const [listening, setListening] = useState(false)
+    // Speech recognition needs the language up front; most users speak Hindi, so that is the default.
+    const [voiceLang, setVoiceLang] = useState(() => localStorage.getItem('voiceLang') || 'hi-IN')
     const [submitting, setSubmitting] = useState(false)
     const [error, setError] = useState('')
 
@@ -156,7 +158,6 @@ export default function SymptomInput() {
         if (!SpeechRecognition) return
 
         const recognition = new SpeechRecognition()
-        recognition.lang = 'en-US'
         recognition.continuous = true
         recognition.interimResults = true
         recognition.maxAlternatives = 1
@@ -215,6 +216,7 @@ export default function SymptomInput() {
         voiceTranscriptRef.current = ''
 
         try {
+            recognitionRef.current.lang = voiceLang
             recognitionRef.current.start()
             setListening(true)
         } catch {
@@ -340,6 +342,23 @@ export default function SymptomInput() {
                             placeholder="Example: I feel dizzy since morning and my chest feels heavy."
                             className="w-full min-h-32 p-4 text-lg rounded-2xl border-2 border-sage-200 focus:outline-none focus:ring-2 focus:ring-sage-300 resize-y"
                         />
+
+                        <div className="mt-4 flex items-center gap-2" role="group" aria-label="Voice language">
+                            <span className="text-sage-700">Speak in:</span>
+                            {[['hi-IN', 'हिंदी', 'hi'], ['en-IN', 'English', 'en']].map(([code, label, lang]) => (
+                                <button
+                                    key={code}
+                                    type="button"
+                                    lang={lang}
+                                    aria-pressed={voiceLang === code}
+                                    disabled={listening}
+                                    onClick={() => { setVoiceLang(code); localStorage.setItem('voiceLang', code) }}
+                                    className={`rounded-xl border-2 px-4 py-2 text-lg ${voiceLang === code ? 'border-sage-600 bg-sage-100 font-semibold' : 'border-sage-200'}`}
+                                >
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
                             <Button

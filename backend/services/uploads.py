@@ -17,13 +17,14 @@ def read_image(file_storage):
         raise ValueError('That photo is too large. Please use one under 8 MB.')
     try:
         image = Image.open(io.BytesIO(data))  # sniffs the magic bytes
-        if image.format not in ALLOWED_FORMATS:
-            raise ValueError
-        if image.width * image.height > MAX_PIXELS:
-            raise ValueError('That photo has too many pixels. Please use a smaller one.')
-        image.load()  # full decode: catches truncated or corrupt files now
-    except ValueError as exc:
-        raise ValueError(str(exc) or 'Please upload a PNG, JPG or WEBP photo.')
     except Exception:
+        raise ValueError('That file could not be read as an image.')
+    if image.format not in ALLOWED_FORMATS:
+        raise ValueError('Please upload a PNG, JPG or WEBP photo.')
+    if image.width * image.height > MAX_PIXELS:
+        raise ValueError('That photo has too many pixels. Please use a smaller one.')
+    try:
+        image.load()  # full decode: catches truncated or corrupt files now
+    except Exception:  # Pillow's own messages (ValueError included) never reach the user
         raise ValueError('That file could not be read as an image.')
     return image, data
