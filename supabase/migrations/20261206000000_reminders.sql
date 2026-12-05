@@ -59,7 +59,7 @@ begin
   with due as (
     update adherence_logs l set reminded_at = p_now
     from medications m
-    where m.id = l.medication_id and l.status = 'pending' and l.reminded_at is null
+    where m.id = l.medication_id and l.status = 'pending' and l.reminded_at is null and m.is_active is not false
       and l.scheduled_time <= p_now and l.scheduled_time > p_now - p_grace
     returning l.id, m.user_id, m.name, l.scheduled_time
   )
@@ -74,6 +74,7 @@ begin
     update adherence_logs l set status = 'missed'
     from medications m
     where m.id = l.medication_id and l.status = 'pending' and l.scheduled_time <= p_now - p_grace
+      and m.is_active is not false  -- a stopped medicine neither reminds nor alerts
     returning l.id, m.user_id, m.name, l.scheduled_time
   ),
   recent as (
