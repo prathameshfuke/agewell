@@ -1,4 +1,4 @@
-"""Text-to-speech via Bhashini (Dhruva inference pipeline). Returns base64 WAV."""
+"""Text-to-speech via Bhashini (Dhruva inference pipeline). Returns base64 WAV. Fallback voice for Sarvam."""
 import logging
 import os
 from typing import Dict, Optional
@@ -46,9 +46,11 @@ def text_to_speech(text: str, language: str = 'en-IN') -> Optional[Dict]:
 
 
 def generate_question_with_audio(question_text: str, language: str = 'en-IN') -> Dict:
-    """Always returns 'text' and 'has_audio'; adds audio fields when TTS succeeds."""
+    """Always returns 'text' and 'has_audio'; adds audio fields when TTS succeeds.
+    Uses the assistant's cached voice chain (Sarvam keys -> Bhashini), so a repeated question costs nothing."""
+    from services.assistant import speak  # lazy: assistant imports this module
     result = {'text': question_text, 'has_audio': False}
-    audio = text_to_speech(question_text, language)
+    audio, _provider = speak(question_text, language)
     if audio:
-        result.update(audio_base64=audio['audio_base64'], audio_format=audio['audio_format'], has_audio=True)
+        result.update(audio_base64=audio, audio_format='wav', has_audio=True)
     return result
