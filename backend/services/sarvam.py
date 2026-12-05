@@ -77,7 +77,8 @@ def transcribe(audio, filename, mimetype):
 
 def chat(messages, max_tokens=400):
     data = _post('/v2/chat/completions', 30, json={
-        'model': CHAT_MODEL, 'messages': messages, 'temperature': 0.3, 'max_tokens': max_tokens})
+        'model': CHAT_MODEL, 'messages': messages, 'temperature': 0.3, 'max_tokens': max_tokens,
+        'response_format': {'type': 'json_object'}})
     try:
         return (data['choices'][0]['message']['content'] or '').strip()
     except (KeyError, IndexError, TypeError) as exc:

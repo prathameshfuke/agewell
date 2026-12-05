@@ -46,16 +46,20 @@ def ask():
             text, detected, stt_provider = assistant.transcribe(data, audio.filename or 'speech.webm',
                                                                  audio.mimetype or 'audio/webm')
         except RuntimeError:
-            return jsonify({'error': 'Voice is not available right now. Please type your question.'}), 503
+            # Every speech service is out (credits, outage). Ask kindly for typing instead of showing an error.
+            reply = ('माफ़ कीजिए, मैं अभी ठीक से सुन नहीं पाई। क्या आप नीचे लिखकर पूछ सकते हैं?' if language == 'hi-IN' else
+                     'Sorry, I could not hear that clearly. Could you type it below instead?')
+            audio_b64, tts_provider = assistant.speak(reply, language)
+            return jsonify({'transcript': '', 'reply': reply, 'language': language, 'needs_text': True,
+                            'saved_memory': None, 'audio_base64': audio_b64, 'audio_format': 'wav' if audio_b64 else None,
+                            'providers': {'stt': None, 'chat': None, 'tts': tts_provider}})
         if detected in LANGUAGES:
             language = detected
     if not text:
         return jsonify({'error': 'We could not hear anything. Please try again.'}), 400
 
-    try:
-        result = assistant.answer(get_supabase_client(), user_id, text, language, _history(body.get('history')))
-    except RuntimeError:
-        return jsonify({'error': 'The assistant is not available right now. Please try again later.'}), 503
+    # answer() falls back to a basic reply from the memory bank when no AI service is left, so no 503 here.
+    result = assistant.answer(get_supabase_client(), user_id, text, language, _history(body.get('history')))
 
     audio_b64, tts_provider = assistant.speak(result['reply'], language)
     return jsonify({

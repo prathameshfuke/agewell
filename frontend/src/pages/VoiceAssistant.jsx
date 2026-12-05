@@ -39,6 +39,7 @@ export default function VoiceAssistant() {
   // Browser recognition is free; after it fails once (no network service, blocked) record audio for the server.
   const useBrowserStt = useRef(Boolean(Recognition))
   const endRef = useRef(null)
+  const inputRef = useRef(null)
 
   useEffect(() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), [turns])
   useEffect(() => () => {
@@ -55,15 +56,21 @@ export default function VoiceAssistant() {
     const history = turns.slice(-6).map(({ role, content }) => ({ role, content }))
     const result = await api.askAssistant(user.id, { text, audio, language, history })
     setState('idle')
+    // Failures read as the assistant talking, not as an app error.
     if (!result || result.success === false) {
-      setError(audio ? t('We could not understand the recording. Please try again or type your question.') : t('The assistant is not available right now. Please try again later.'))
+      const reply = result?.error === 'We could not hear anything. Please try again.'
+        ? t('I did not hear anything. Please press the button and speak again.')
+        : t('I could not connect just now. Please check the internet and try again in a moment.')
+      setTurns((list) => [...list, { role: 'assistant', content: reply, language }])
+      say(reply, null, language)
       return
     }
     setTurns((list) => [
-      ...(text ? list : [...list, { role: 'user', content: result.transcript }]),
+      ...(text || !result.transcript ? list : [...list, { role: 'user', content: result.transcript }]),
       { role: 'assistant', content: result.reply, saved: result.saved_memory, audio: result.audio_base64, language: result.language },
     ])
     say(result.reply, result.audio_base64, result.language || language)
+    if (result.needs_text) inputRef.current?.focus()
   }
 
   const startBrowserStt = () => {
@@ -191,7 +198,7 @@ export default function VoiceAssistant() {
         <form onSubmit={sendTyped} className="flex gap-2" aria-label={t('Type instead')}>
           <label className="min-w-0 flex-1">
             <span className="sr-only">{t('Type instead')}</span>
-            <input value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={500} lang={lang}
+            <input ref={inputRef} value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={500} lang={lang}
               placeholder={t('Or type your question here')} className="input w-full text-lg" />
           </label>
           <button type="submit" disabled={busy || !typed.trim()} className="btn-primary shrink-0" aria-label={t('Send')}>

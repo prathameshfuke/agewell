@@ -82,6 +82,8 @@ const HI = {
   'The assistant is not available right now. Please try again later.': 'सहायक अभी उपलब्ध नहीं है। थोड़ी देर बाद कोशिश करें।',
   'Please allow the microphone for AgeWell, then try again.': 'AgeWell को माइक्रोफ़ोन की अनुमति दें, फिर कोशिश करें।',
   'Please press the button and speak again.': 'बटन दबाकर फिर से बोलें।',
+  'I did not hear anything. Please press the button and speak again.': 'मुझे कुछ सुनाई नहीं दिया। बटन दबाकर फिर से बोलिए।',
+  'I could not connect just now. Please check the internet and try again in a moment.': 'अभी जुड़ नहीं पाई। इंटरनेट देखकर थोड़ी देर में फिर कोशिश करें।',
   'This browser cannot record. Please type your question.': 'यह ब्राउज़र रिकॉर्ड नहीं कर सकता। अपना सवाल लिखें।',
 
   // memory bank

@@ -132,6 +132,7 @@ auth.db_rate_limit = lambda *a, **k: None
 
 assistant_routes.get_supabase_client = lambda: fake_db
 assistant._chat = fake_chat
+SPEAK = assistant.speak
 assistant.speak = lambda text, lang: ('WAV64', 'sarvam')
 assistant.transcribe = lambda data, name, mime: ('मेरा चश्मा कहाँ है', 'hi-IN', 'sarvam')
 client = flask_app.app.test_client()
@@ -164,5 +165,54 @@ r = web.post('/api/assistant/ask', json={'user_id': elder, 'text': 'hi'})
 assert r.status_code == 403, 'a caregiver cannot talk as the elder'
 r = client.post('/api/assistant/ask', json={'user_id': uid, 'text': 'hi'})
 assert r.status_code == 401, 'no token'
+
+# 7. Cache: the second identical TTS / chat request costs nothing.
+from services import ai_cache  # noqa: E402
+mem = {}
+ai_cache.get = lambda kind, parts: mem.get(ai_cache.key(kind, parts))
+ai_cache.put = lambda kind, parts, value, ttl: mem.__setitem__(ai_cache.key(kind, parts), value)
+paid = []
+assistant._speak_uncached = lambda text, lang: (paid.append(text) or 'AUDIO', 'sarvam')
+assistant.speak = SPEAK
+assert assistant.speak('नमस्ते', 'hi-IN') == ('AUDIO', 'sarvam')
+assert assistant.speak('नमस्ते', 'hi-IN') == ('AUDIO', 'cache') and paid == ['नमस्ते']
+assert assistant.speak('नमस्ते', 'en-IN')[1] == 'sarvam', 'language is part of the key'
+
+chat_calls = []
+assistant._chat = lambda messages: (chat_calls.append(1) or '{"reply":"Rohan is your grandson.","remember":null}', 'sarvam')
+first = web.post('/api/assistant/ask', json={'user_id': uid, 'text': 'who is rohan', 'language': 'en-IN'}).get_json()
+again = web.post('/api/assistant/ask', json={'user_id': uid, 'text': 'who is rohan', 'language': 'en-IN'}).get_json()
+assert first['providers']['chat'] == 'sarvam' and again['providers']['chat'] == 'cache' and len(chat_calls) == 1
+assert again['reply'] == 'Rohan is your grandson.'
+assistant._chat = lambda messages: (chat_calls.append(1) or '{"reply":"ok","remember":{"category":"note","content":"x"}}', 'sarvam')
+web.post('/api/assistant/ask', json={'user_id': uid, 'text': 'remember x', 'language': 'en-IN'})
+web.post('/api/assistant/ask', json={'user_id': uid, 'text': 'remember x', 'language': 'en-IN'})
+assert len(chat_calls) == 3, 'replies that save a memory are never cached'
+
+
+# 8. No AI left at all: still a friendly 200, never an error.
+def no_chat(messages):
+    raise RuntimeError('chat unavailable')
+
+
+assistant._chat = no_chat
+store.clear()
+r = web.post('/api/assistant/ask', json={'user_id': uid, 'text': 'who is Rohan', 'language': 'en-IN'})
+assert r.status_code == 200 and r.get_json()['providers']['chat'] == 'basic' and 'Rohan' in r.get_json()['reply']
+r = web.post('/api/assistant/ask', json={'user_id': uid, 'text': 'remember that the plumber comes on Friday', 'language': 'en-IN'})
+assert r.get_json()['saved_memory'] == {'category': 'note', 'content': 'the plumber comes on Friday'}
+assert ('memories', {'elder_id': uid, 'created_by': uid, 'source': 'assistant', 'category': 'note',
+                     'content': 'the plumber comes on Friday'}) in store['inserted']
+
+
+def no_stt(*_):
+    raise RuntimeError('speech to text unavailable')
+
+
+assistant.transcribe = no_stt
+r = web.post('/api/assistant/ask', data={'user_id': uid, 'language': 'hi-IN',
+                                         'audio': (io.BytesIO(b'opus'), 'speech.webm', 'audio/webm')},
+             content_type='multipart/form-data')
+assert r.status_code == 200 and r.get_json()['needs_text'] and 'लिखकर' in r.get_json()['reply']
 
 print('assistant route checks passed')
