@@ -113,7 +113,7 @@ export default function RoleSelect() {
             <div className="mx-auto w-full max-w-[1120px] px-4 sm:px-6 lg:px-10">
                 <header className="flex h-16 items-center justify-between">
                     <span className="inline-flex items-center gap-2">
-                        <img src={logo} alt="" width="48" height="48" className="sticker h-10 w-10 object-contain" />
+                        <img src={logo} alt="" width="48" height="48" className="h-10 w-10 object-contain" />
                         <span className="font-serif text-2xl leading-none">AgeWell</span>
                     </span>
                     <button type="button" onClick={handleSignOut} disabled={loading} className="inline-flex min-h-[44px] items-center gap-2 px-3 font-normal text-ink-2 hover:text-ink">

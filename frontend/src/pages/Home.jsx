@@ -84,7 +84,7 @@ export default function Home() {
 
   const brand = (
     <Link to="/" className={`inline-flex min-h-[44px] items-center gap-2 ${focus}`} aria-label="AgeWell home">
-      <img src={logo} alt="" width="40" height="40" className="sticker h-10 w-10 object-contain" />
+      <img src={logo} alt="" width="40" height="40" className="h-10 w-10 object-contain" />
       <span className="font-serif text-2xl leading-none">AgeWell</span>
     </Link>
   )
@@ -280,7 +280,7 @@ export default function Home() {
       <footer className="border-t border-line">
         <div className={`${wrap} flex flex-col justify-between gap-3 py-8 text-ink-2 sm:flex-row sm:items-center`}>
           <span className="flex items-center gap-2">
-            <img src={logo} alt="" width="28" height="28" loading="lazy" className="sticker h-7 w-7 object-contain" />
+            <img src={logo} alt="" width="28" height="28" loading="lazy" className="h-7 w-7 object-contain" />
             AgeWell. Not a substitute for medical advice.
           </span>
           <Link to="/auth" className={`inline-flex min-h-[44px] items-center underline underline-offset-4 hover:text-ink ${focus}`}>Sign in</Link>

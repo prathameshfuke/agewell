@@ -25,7 +25,7 @@ function Sidebar({ nav }) {
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-line bg-paper px-4 py-6 lg:flex">
       <div className="flex items-center gap-2.5 px-2">
-        <img src={logo} alt="" width="36" height="36" className="sticker h-9 w-9 object-contain" />
+        <img src={logo} alt="" width="36" height="36" className="h-9 w-9 object-contain" />
         <span className="font-serif text-2xl">AgeWell</span>
       </div>
       <nav aria-label="Main" className="mt-8 flex flex-1 flex-col gap-1 overflow-y-auto">

@@ -168,7 +168,7 @@ export default function Auth() {
       <div className="mx-auto flex min-h-screen w-full max-w-md flex-col px-4 py-4 sm:px-0 lg:max-w-lg lg:px-16">
         <header className="flex h-14 items-center">
           <Link to="/" className="inline-flex min-h-[44px] items-center gap-2" aria-label="Back to AgeWell home">
-            <img src={logo} alt="" width="48" height="48" className="sticker h-10 w-10 object-contain" />
+            <img src={logo} alt="" width="48" height="48" className="h-10 w-10 object-contain" />
             <span className="font-serif text-2xl leading-none">AgeWell</span>
           </Link>
         </header>
