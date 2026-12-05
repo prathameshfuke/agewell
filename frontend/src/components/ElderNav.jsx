@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import Art from './shared/Art'
+import { useT } from '../lib/i18n'
 
 // Global navigation lives in components/shell; this default export is kept for old imports.
 export default function ElderNav() {
@@ -13,6 +14,7 @@ export default function ElderNav() {
  */
 export function ElderPage({ title, subtitle, back = true, backTo, art, children }) {
   const navigate = useNavigate()
+  const { t } = useT()
   return (
     <div className="min-h-dvh bg-paper pb-28 font-sans text-sage-900 lg:pb-12">
       <div className="mx-auto w-full max-w-[1120px] px-4 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6 sm:pt-8 lg:px-10">
@@ -21,9 +23,9 @@ export function ElderPage({ title, subtitle, back = true, backTo, art, children 
             type="button"
             onClick={() => (backTo ? navigate(backTo) : navigate(-1))}
             className="-ml-3 mb-2 inline-flex min-h-12 items-center gap-2 rounded-full pl-3 pr-5 text-lg text-sage-700 hover:bg-paper-2"
-            aria-label="Go back"
+            aria-label={t('Go back')}
           >
-            <ArrowLeft className="h-6 w-6 shrink-0" strokeWidth={1.75} aria-hidden="true" /> Back
+            <ArrowLeft className="h-6 w-6 shrink-0" strokeWidth={1.75} aria-hidden="true" /> {t('Back')}
           </button>
         )}
         <header className="flex items-center justify-between gap-4">
@@ -50,22 +52,24 @@ export function Split({ children, aside, asideFirst = false }) {
 }
 
 /** Plain loading / error / empty blocks used across elder screens. */
-export function Loading({ label = 'Loading...' }) {
+export function Loading({ label }) {
+  const { t } = useT()
   return (
     <div className="py-12 text-center" role="status">
       <div className="loading-spinner mx-auto" />
-      <p className="mt-4 text-lg text-sage-600">{label}</p>
+      <p className="mt-4 text-lg text-sage-600">{label || t('Loading...')}</p>
     </div>
   )
 }
 
 export function ErrorNote({ children, onRetry }) {
+  const { t } = useT()
   return (
     <div className="rounded-[20px] border border-rose-200 bg-rose-50 p-5" role="alert">
       <p className="measure text-lg text-rose-800">{children}</p>
       {onRetry && (
         <button type="button" onClick={onRetry} className="btn-secondary mt-4 w-full sm:w-auto">
-          Try again
+          {t('Try again')}
         </button>
       )}
     </div>

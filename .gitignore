@@ -94,3 +94,6 @@ stitch_elder_dashboard/
 prescription/
 research_notes/
 reports/
+
+# local code graph
+graphify-out/

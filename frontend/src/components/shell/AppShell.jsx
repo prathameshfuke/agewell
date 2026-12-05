@@ -5,10 +5,12 @@ import { useAuth } from '../../contexts/AuthContext'
 import BottomNav, { isActive, useNav } from '../BottomNav'
 import { logo } from '../../assets/images'
 import { contactLabel } from '../../lib/phone'
+import { useT } from '../../lib/i18n'
 
 /** Desktop sidebar (>=1024px): logo, labelled nav, profile and role switch at the bottom. */
 function Sidebar({ nav }) {
   const navigate = useNavigate()
+  const { t } = useT()
   const reduce = useReducedMotion()
   const { profile, user, roles, setActiveRole } = useAuth()
   const name = profile?.full_name || contactLabel(user) || 'You'
@@ -46,7 +48,7 @@ function Sidebar({ nav }) {
                 />
               )}
               <Icon aria-hidden="true" strokeWidth={1.75} className={`relative h-6 w-6 shrink-0 ${!active && tab.danger ? 'text-rose-600' : ''}`} />
-              <span className="relative">{tab.label}</span>
+              <span className="relative">{nav.role === 'elderly' ? t(tab.label) : tab.label}</span>
             </button>
           )
         })}

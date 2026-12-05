@@ -249,6 +249,19 @@ export const api = {
         body: JSON.stringify({ link_id: linkId })
     }),
 
+    // ====== PUSH REMINDERS AND SOS ======
+    getPushKey: async () => fetchApi('/push/key', { method: 'GET' }),
+
+    savePushSubscription: async (subscription) => fetchApi('/push/subscribe', {
+        method: 'POST',
+        body: JSON.stringify({ subscription })
+    }),
+
+    sendSos: async (userId) => fetchApi('/sos', {
+        method: 'POST',
+        body: JSON.stringify({ user_id: userId })
+    }),
+
     // ====== MEDICATIONS ======
     getMedications: async (userId) => {
         if (useSupabase) {
