@@ -34,13 +34,12 @@ RATE_LIMITS = {
     '/api/prescriptions/upload': (10, 600),
     '/api/link/generate-code': (10, 600),
     '/api/link/join': (30, 600),
-    '/api/settings/keys': (20, 600),
 }
 
 # ponytail: in-process caches (single gunicorn worker per instance). Use Redis if scaled out.
 _token_cache = {}   # token -> (user_id, expires_at)
 _access_cache = {}  # (caller, target) -> (allowed, expires_at)
-_calls = {}         # (caller, rule) -> [monotonic timestamps]; per worker, use Redis if scaled out
+_calls = {}         # (caller, rule) -> [monotonic timestamps]; fallback only, the shared limiter is db_rate_limit
 
 
 def _headers(token=None):
@@ -72,22 +71,24 @@ def can_access(caller, target):
     if hit and hit[1] > time.time():
         return hit[0]
     try:
+        # Only an active link grants access; profiles.linked_elderly_id is a UI pointer and is not trusted.
         link = requests.get(
             f'{SUPABASE_URL}/rest/v1/caregiver_links',
             params={'select': 'id', 'caregiver_id': f'eq.{caller}', 'elder_id': f'eq.{target}',
                     'status': 'eq.active', 'limit': '1'},
             headers=_headers(), timeout=8)
-        profile = requests.get(
-            f'{SUPABASE_URL}/rest/v1/profiles',
-            params={'select': 'id', 'id': f'eq.{caller}', 'linked_elderly_id': f'eq.{target}', 'limit': '1'},
-            headers=_headers(), timeout=8)
-        allowed = bool(link.ok and link.json()) or bool(profile.ok and profile.json())
+        allowed = bool(link.ok and link.json())
     except requests.RequestException:
         return False  # fail closed, and do not cache the failure
     if len(_access_cache) > 1000:
         _access_cache.clear()
     _access_cache[key] = (allowed, time.time() + CACHE_SECONDS)
     return allowed
+
+
+def forget_access(caller, target):
+    """Drop a cached access decision, e.g. right after a link is revoked."""
+    _access_cache.pop((str(caller).lower(), str(target).lower()), None)
 
 
 def session_patient(session_id):
@@ -125,12 +126,27 @@ def _id_inputs():
     return found
 
 
+def db_rate_limit(key, limit, window, record=True):
+    """Seconds to wait from the shared Postgres limiter (migration 20261205000100), or None if it is unreachable."""
+    try:
+        response = requests.post(
+            f'{SUPABASE_URL}/rest/v1/rpc/rate_limit_hit', headers=_headers(), timeout=5,
+            json={'p_key': key, 'p_limit': limit, 'p_window_seconds': window, 'p_record': record})
+        return int(response.json()) if response.ok else None
+    except (requests.RequestException, ValueError, TypeError):
+        return None
+
+
 def rate_limited(caller):
     """Seconds to wait if the caller exceeded the limit on this route, else 0."""
     rule = request.url_rule.rule if request.url_rule else ''
     if rule not in RATE_LIMITS:
         return 0
     limit, window = RATE_LIMITS[rule]
+    shared = db_rate_limit(f'user:{caller}:{rule}', limit, window)
+    if shared is not None:
+        return shared
+    # Fallback when the DB limiter is unreachable (or the migration is not applied yet): per-process counter.
     now = time.monotonic()
     key = (caller, rule)
     recent = [t for t in _calls.get(key, []) if now - t < window]

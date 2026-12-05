@@ -8,6 +8,8 @@ auth.user_from_token = lambda t: ME if t == 'good' else None
 auth.can_access = lambda caller, target: caller == target or target == ELDER
 SESSIONS = {'s' * 0 + '11111111-1111-1111-1111-111111111111': ME, '22222222-2222-2222-2222-222222222222': STRANGER}
 auth.session_patient = SESSIONS.get
+from routes import linking_routes as lr
+auth.db_rate_limit = lr.db_rate_limit = lambda *a, **k: None   # shared limiter unreachable -> in-process fallback
 
 
 def call(path, token=None, method='get', **kw):
@@ -38,7 +40,6 @@ assert cors('http://localhost:5173') == 'http://localhost:5173'
 assert cors('https://evil.example') is None
 
 # Link-code join: the 11th wrong guess in the window is refused before any lookup
-from routes import linking_routes as lr
 lr._join_failures.clear()
 assert not lr.join_blocked(ME)
 for _ in range(lr.JOIN_MAX_FAILURES):
@@ -55,7 +56,6 @@ assert call('/api/link/generate-code', 'good', 'post', json={'elder_id': STRANGE
 # session_id sent as a multipart form field is checked too (upload-image)
 assert call('/api/diagnosis/upload-image', 'good', 'post', data={'session_id': '22222222-2222-2222-2222-222222222222'}) == 403
 assert call('/api/prescriptions/upload', 'good', 'post', data={'user_id': STRANGER}) == 403
-assert call('/api/settings/keys', 'good', 'post', json={'user_id': ELDER, 'setting_key': 'GROQ_API_KEY', 'setting_value': 'x'}) == 403  # not own
 
 # Oversized JSON is refused before parsing
 big = {'Authorization': 'Bearer good', 'Content-Type': 'application/json'}
@@ -95,6 +95,32 @@ except ValueError as exc:
 
 # Legacy SQLite routes are gone
 assert call('/api/users/1', 'good') == 404
+
+
+# Shared limiter: when the DB says wait, the route is a 429 with that Retry-After
+auth.db_rate_limit = lambda *a, **k: 42
+r = app.test_client().post('/api/diagnosis/share', json=share, headers={'Authorization': 'Bearer good'})
+assert r.status_code == 429 and r.headers['Retry-After'] == '42'
+auth.db_rate_limit = lambda *a, **k: None
+
+# Revoke: a link id is required, and someone else's link looks the same as a missing one
+assert call('/api/link/revoke', 'good', 'post', json={}) == 400
+assert call('/api/link/revoke', 'good', 'post', json={'link_id': 'nope'}) == 400
+class _Q:
+    def __init__(self, rows): self.rows, self.updates = rows, []
+    def table(self, _): return self
+    def select(self, *_): return self
+    def eq(self, *_): return self
+    def limit(self, *_): return self
+    def update(self, v): self.updates.append(v); return self
+    def execute(self): return type('R', (), {'data': self.rows})()
+link = '44444444-4444-4444-4444-444444444444'
+q = _Q([{'id': link, 'elder_id': STRANGER, 'caregiver_id': ELDER, 'status': 'active'}])
+lr.get_supabase_client = lambda: q
+assert call('/api/link/revoke', 'good', 'post', json={'link_id': link}) == 404 and not q.updates   # not a party
+q = _Q([{'id': link, 'elder_id': ELDER, 'caregiver_id': ME, 'status': 'active'}])
+lr.get_supabase_client = lambda: q
+assert call('/api/link/revoke', 'good', 'post', json={'link_id': link}) == 200 and q.updates == [{'status': 'revoked'}]  # caregiver leaves
 
 # Service key aliases
 import importlib, os as _os

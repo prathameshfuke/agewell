@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, jsonify, request
 
-from auth import is_self
+from auth import UUID_RE, db_rate_limit, forget_access, is_self
 from services.settings_service import get_supabase_client
 
 bp = Blueprint('linking', __name__, url_prefix='/api/link')
@@ -15,15 +15,18 @@ CODE_LENGTH = 6
 PENDING_WINDOW = timedelta(hours=24)
 CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
-# ponytail: in-process failed-guess counter per caregiver (per worker, resets on restart).
-# Move to Redis or a DB table if the API runs on several instances.
+# Wrong-code guesses are counted in the shared Postgres limiter (auth.db_rate_limit); the dict below is
+# only the fallback when that is unreachable (per worker, resets on restart).
 JOIN_MAX_FAILURES = 10
 JOIN_MAX_FAILURES_PER_IP = 30  # accounts are free to create, so also cap guesses per client address
 JOIN_WINDOW_SECONDS = 15 * 60
-_join_failures = {}  # caregiver_id -> [monotonic timestamps of wrong guesses]
+_join_failures = {}  # key -> [monotonic timestamps of wrong guesses]; fallback only
 
 
 def join_blocked(caregiver_id: str, limit: int = JOIN_MAX_FAILURES) -> bool:
+    shared = db_rate_limit(f'join:{caregiver_id}', limit, JOIN_WINDOW_SECONDS, record=False)
+    if shared is not None:
+        return shared > 0
     recent = [t for t in _join_failures.get(caregiver_id, []) if time.monotonic() - t < JOIN_WINDOW_SECONDS]
     _join_failures[caregiver_id] = recent
     return len(recent) >= limit
@@ -44,6 +47,8 @@ def _record_wrong_code(caregiver_id: str) -> None:
 
 
 def record_join_failure(caregiver_id: str) -> None:
+    if db_rate_limit(f'join:{caregiver_id}', 2**31 - 1, JOIN_WINDOW_SECONDS) is not None:
+        return
     if len(_join_failures) > 5000:
         _join_failures.clear()
     _join_failures.setdefault(caregiver_id, []).append(time.monotonic())
@@ -389,3 +394,32 @@ def get_my_caregivers(elder_id):
 
     except Exception as exc:
         return jsonify({'error': str(exc)}), 500
+
+
+@bp.route('/revoke', methods=['POST'])
+def revoke_link():
+    """End an active link. Either side may do it: the elder removes a caregiver, or a caregiver leaves.
+    The DB trigger clear_revoked_link then clears the caregiver's profiles.linked_elderly_id."""
+    link_id = str((request.get_json(silent=True) or {}).get('link_id') or '').strip().lower()
+    if not UUID_RE.fullmatch(link_id):
+        return jsonify({'error': 'link_id is required'}), 400
+    try:
+        client = get_supabase_client()
+        rows = (
+            client.table(TABLE)
+            .select('id, elder_id, caregiver_id, status')
+            .eq('id', link_id)
+            .limit(1)
+            .execute()
+        ).data or []
+        link = rows[0] if rows else None
+        # Same answer for "no such link" and "not yours", so link ids cannot be probed.
+        if not link or not (is_self(link['elder_id']) or (link.get('caregiver_id') and is_self(link['caregiver_id']))):
+            return jsonify({'error': 'Link not found'}), 404
+        if link['status'] != 'revoked':
+            client.table(TABLE).update({'status': 'revoked'}).eq('id', link_id).execute()
+        if link.get('caregiver_id'):
+            forget_access(link['caregiver_id'], link['elder_id'])
+        return jsonify({'success': True})
+    except Exception:
+        return jsonify({'error': 'Could not remove this link. Please try again.'}), 500
