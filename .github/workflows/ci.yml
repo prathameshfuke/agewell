@@ -37,7 +37,7 @@ jobs:
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r backend/requirements.txt
       - run: python -m compileall -q backend
-      - run: python test_auth.py
+      - run: python test_auth.py && python test_assistant.py
         working-directory: backend
 
   # Pull requests get a Vercel preview; main gets production.

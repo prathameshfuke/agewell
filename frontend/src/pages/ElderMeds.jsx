@@ -38,9 +38,9 @@ export default function ElderMeds() {
         <EmptyNote
           title="No medicines today"
           art="rest"
-          action={<button type="button" onClick={() => navigate('/elder/meds/history')} className="btn-secondary">See past days</button>}
+          action={<button type="button" onClick={() => navigate('/elder/meds/manage')} className="btn-primary">Add a medicine</button>}
         >
-          Nothing is scheduled for today. Your caregiver can add medicines for you.
+          Nothing is scheduled for today. Add a medicine, or ask your caregiver to.
         </EmptyNote>
       ) : (
         <Split
@@ -57,6 +57,9 @@ export default function ElderMeds() {
               </div>
               <button type="button" onClick={() => navigate('/elder/meds/history')} className="btn-secondary mt-6 w-full">
                 See past days
+              </button>
+              <button type="button" onClick={() => navigate('/elder/meds/manage')} className="btn-secondary mt-3 w-full">
+                Add or stop medicines
               </button>
             </div>
           }

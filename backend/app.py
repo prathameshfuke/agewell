@@ -8,7 +8,9 @@ load_dotenv()  # before importing auth, which reads SUPABASE_* at import time
 from auth import authenticate  # noqa: E402
 
 app = Flask(__name__)
-ALLOWED_ORIGINS = ['https://agewell-pi.vercel.app', 'http://localhost:5173'] + [
+# Production, local dev, and this project's own Vercel preview deployments (one per PR push).
+ALLOWED_ORIGINS = ['https://agewell-pi.vercel.app', 'http://localhost:5173',
+                   r'^https://agewell-[a-z0-9]+-prathameshfukes-projects\.vercel\.app$'] + [
     o.strip() for o in os.getenv('CORS_ORIGINS', '').split(',') if o.strip()]
 CORS(app, origins=ALLOWED_ORIGINS)
 app.before_request(authenticate)
@@ -21,12 +23,14 @@ from routes import (
     diagnosis_routes,
     linking_routes,
     push_routes,
+    assistant_routes,
 )
 
 app.register_blueprint(prescription_routes.bp)
 app.register_blueprint(diagnosis_routes.bp)
 app.register_blueprint(linking_routes.bp)
 app.register_blueprint(push_routes.bp)
+app.register_blueprint(assistant_routes.bp)
 
 @app.route('/health', methods=['GET'])
 def health_check():
@@ -82,6 +86,7 @@ def health_deps():
         'gemini': {'configured': bool(gemini_key), 'reachable': bool(gemini_key) and ping(
             'https://generativelanguage.googleapis.com/v1beta/models', {'x-goog-api-key': gemini_key})},
         'bhashini': {'configured': bool((os.getenv('BHASHINI_API_KEY') or os.getenv('BHASHINI_INFERNCE') or '').strip())},
+        'sarvam': {'keys': len([k for k in (os.getenv('SARVAM_API_KEYS') or os.getenv('SARVAM_API_KEY') or '').split(',') if k.strip()])},
         'supabase': {'configured': bool(os.getenv('SUPABASE_URL')) and bool(
             os.getenv('SUPABASE_SERVICE_KEY') or os.getenv('SUPABASE_SECRET_KEY') or os.getenv('SUPABASE_SERVICE_ROLE_KEY'))},
     }

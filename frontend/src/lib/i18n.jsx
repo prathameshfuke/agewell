@@ -65,6 +65,58 @@ const HI = {
   'No caregiver is linked yet, so please call for help.': 'अभी कोई देखभाल करने वाला जुड़ा नहीं है, कृपया मदद के लिए फ़ोन करें।',
   'A text message went to {n} phone number(s).': '{n} फ़ोन नंबर पर SMS भेजा गया।',
   'I am safe now': 'अब मैं सुरक्षित हूँ',
+
+  // voice assistant
+  'Talk to AgeWell': 'AgeWell से बात करें', 'Ask, or say "remember that ..."': 'पूछें, या कहें "याद रखो कि ..."',
+  'Ask about your medicines or the people and things you saved. Say "remember that ..." to save something new.':
+    'अपनी दवाइयों या सेव की हुई बातों के बारे में पूछें। कुछ नया सेव करने के लिए कहें "याद रखो कि ..."',
+  'See and change what the assistant remembers.': 'देखें और बदलें कि सहायक को क्या याद है।',
+  Conversation: 'बातचीत',
+  'Try: "Who is Rohan?" or "Remember that my glasses are on the bedside table."':
+    'जैसे: "रोहन कौन है?" या "याद रखो कि मेरा चश्मा बिस्तर के पास वाली मेज़ पर है।"',
+  'Hear again': 'फिर से सुनें', 'Saved to your memory bank': 'आपकी यादों में सेव हो गया',
+  Stop: 'रुकें', 'Press and speak': 'दबाएँ और बोलें', 'Thinking...': 'सोच रहे हैं...',
+  'Listening... press again when you finish': 'सुन रहे हैं... बोलने के बाद फिर से दबाएँ',
+  'Type instead': 'लिखकर पूछें', 'Or type your question here': 'या अपना सवाल यहाँ लिखें', Send: 'भेजें',
+  'We could not understand the recording. Please try again or type your question.': 'रिकॉर्डिंग समझ नहीं आई। फिर कोशिश करें या अपना सवाल लिखें।',
+  'The assistant is not available right now. Please try again later.': 'सहायक अभी उपलब्ध नहीं है। थोड़ी देर बाद कोशिश करें।',
+  'Please allow the microphone for AgeWell, then try again.': 'AgeWell को माइक्रोफ़ोन की अनुमति दें, फिर कोशिश करें।',
+  'Please press the button and speak again.': 'बटन दबाकर फिर से बोलें।',
+  'I did not hear anything. Please press the button and speak again.': 'मुझे कुछ सुनाई नहीं दिया। बटन दबाकर फिर से बोलिए।',
+  'I could not connect just now. Please check the internet and try again in a moment.': 'अभी जुड़ नहीं पाई। इंटरनेट देखकर थोड़ी देर में फिर कोशिश करें।',
+  'This browser cannot record. Please type your question.': 'यह ब्राउज़र रिकॉर्ड नहीं कर सकता। अपना सवाल लिखें।',
+
+  // memory bank
+  'Memory bank': 'यादों का खज़ाना', 'Things to remember, kept safe in one place.': 'याद रखने वाली बातें, एक ही जगह सुरक्षित।',
+  People: 'लोग', 'Where things are': 'चीज़ें कहाँ हैं', Routines: 'दिनचर्या', Stories: 'कहानियाँ', Other: 'अन्य', All: 'सब',
+  'Add a memory': 'नई याद जोड़ें', 'Kind of memory': 'याद का प्रकार', Memory: 'याद', 'For example:': 'जैसे:',
+  'Rohan is my grandson. He lives in Pune.': 'रोहन मेरा पोता है। वह पुणे में रहता है।',
+  'The spare house key is in the top kitchen drawer.': 'घर की दूसरी चाबी रसोई की ऊपर वाली दराज़ में है।',
+  'I walk in the park every evening at 6.': 'मैं हर शाम 6 बजे पार्क में टहलता/टहलती हूँ।',
+  'Dr. Mehta is my heart doctor.': 'डॉ. मेहता मेरे दिल के डॉक्टर हैं।',
+  'We got married in Nashik in 1975.': 'हमारी शादी 1975 में नासिक में हुई थी।',
+  'The milkman comes at 7 every morning.': 'दूधवाला हर सुबह 7 बजे आता है।',
+  // Add or stop medicines
+  'Add or stop medicines': 'दवा जोड़ें या बंद करें', 'Add a medicine': 'दवा जोड़ें', 'Medicine name': 'दवा का नाम',
+  'For example: Metformin': 'जैसे: मेटफ़ॉर्मिन', 'How much': 'कितनी', optional: 'वैकल्पिक',
+  'For example: 1 tablet or 500 mg': 'जैसे: 1 गोली या 500 mg', 'When to take it': 'कब लेनी है',
+  Morning: 'सुबह', Afternoon: 'दोपहर', Evening: 'शाम', Night: 'रात', 'Another time': 'कोई और समय', 'Add time': 'समय जोड़ें',
+  'Remove {time}': '{time} हटाएँ', 'Choose at least one time.': 'कम से कम एक समय चुनें।', 'With food?': 'खाने के साथ?',
+  'Before food': 'खाने से पहले', 'After food': 'खाने के बाद', 'Save medicine': 'दवा सेव करें',
+  '{name} is saved. Reminders start at its next time.': '{name} सेव हो गई। अगले समय से याद दिलाया जाएगा।',
+  'Current medicines': 'अभी की दवाएँ', 'No medicines yet.': 'अभी कोई दवा नहीं है।', 'Stop medicine': 'दवा बंद करें', 'Stop {name}': '{name} बंद करें',
+  'Stop {name}? It will no longer be reminded.': '{name} बंद करें? इसकी याद अब नहीं दिलाई जाएगी।',
+  'We could not load the medicines. Check your connection and try again.': 'दवाएँ लोड नहीं हो सकीं। इंटरनेट देखें और फिर से कोशिश करें।',
+  'We could not stop that medicine. Please try again.': 'दवा बंद नहीं हो सकी। फिर से कोशिश करें।',
+  'Saving...': 'सेव हो रहा है...', 'Save memory': 'याद सेव करें',
+  'Tip: you can also tell the voice assistant "remember that ..."': 'सुझाव: आप सहायक से भी कह सकते हैं "याद रखो कि ..."',
+  'No memories yet': 'अभी कोई याद नहीं',
+  'Save names, places and routines here. The voice assistant uses them to answer questions.':
+    'नाम, जगहें और दिनचर्या यहाँ सेव करें। सहायक इन्हीं से सवालों के जवाब देता है।',
+  'Saved memories': 'सेव की गई यादें', 'saved by the voice assistant': 'सहायक ने सेव की', 'added by family': 'परिवार ने जोड़ी',
+  Delete: 'हटाएँ', 'Delete this memory?': 'यह याद हटा दें?',
+  'We could not load the memories. Check your connection and try again.': 'यादें लोड नहीं हो सकीं। इंटरनेट देखकर फिर कोशिश करें।',
+  'We could not delete that. Please try again.': 'हटाया नहीं जा सका। फिर कोशिश करें।',
 }
 
 const KEY = 'uiLang'
@@ -105,7 +157,7 @@ export function LangSwitch({ className = '' }) {
           lang={code}
           aria-pressed={l === code}
           onClick={() => setLang(code)}
-          className={`min-h-10 rounded-full px-3 text-base ${l === code ? 'bg-primary text-white' : 'text-sage-700'}`}
+          className={`min-h-12 rounded-full px-4 text-lg ${l === code ? 'bg-primary text-white' : 'text-sage-700'}`}
         >
           {label}
         </button>

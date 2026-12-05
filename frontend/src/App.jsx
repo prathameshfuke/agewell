@@ -51,6 +51,7 @@ const CaregiverOnboarding = lazyWithRetry(() => import('./pages/CaregiverOnboard
 // Elder Pages
 const ElderDashboard = lazyWithRetry(() => import('./pages/ElderDashboard'))
 const ElderMeds = lazyWithRetry(() => import('./pages/ElderMeds'))
+const ManageMedicines = lazyWithRetry(() => import('./pages/ManageMedicines'))
 const ElderHistory = lazyWithRetry(() => import('./pages/ElderHistory'))
 const ElderEmergency = lazyWithRetry(() => import('./pages/ElderEmergency'))
 const ElderSummary = lazyWithRetry(() => import('./pages/ElderSummary'))
@@ -80,6 +81,8 @@ const DiagnosisHistory = lazyWithRetry(() => import('./pages/Diagnosis/Diagnosis
 
 // Voice Memos (Shared or specific? Looks shared based on imports previously, but path was 'pages/VoiceMemos')
 const VoiceMemos = lazyWithRetry(() => import('./pages/VoiceMemos'))
+const MemoryBank = lazyWithRetry(() => import('./pages/MemoryBank'))
+const VoiceAssistant = lazyWithRetry(() => import('./pages/VoiceAssistant'))
 
 const normalizeRole = (role) => {
     if (!role) return null
@@ -241,6 +244,9 @@ function AppRoutes() {
                 <Route path="/elder/meds" element={
                     <ProtectedRoute requiredRole="elderly"><ElderMeds /></ProtectedRoute>
                 } />
+                <Route path="/elder/meds/manage" element={
+                    <ProtectedRoute requiredRole="elderly"><ManageMedicines /></ProtectedRoute>
+                } />
                 <Route path="/elder/meds/history" element={
                     <ProtectedRoute requiredRole="elderly"><ElderHistory /></ProtectedRoute>
                 } />
@@ -258,6 +264,12 @@ function AppRoutes() {
                 } />
                 <Route path="/elder/voice-memos" element={
                     <ProtectedRoute requiredRole="elderly"><VoiceMemos /></ProtectedRoute>
+                } />
+                <Route path="/elder/assistant" element={
+                    <ProtectedRoute requiredRole="elderly"><VoiceAssistant /></ProtectedRoute>
+                } />
+                <Route path="/elder/memories" element={
+                    <ProtectedRoute requiredRole="elderly"><MemoryBank /></ProtectedRoute>
                 } />
                 <Route path="/elder/symptoms" element={<Navigate to="/diagnosis/input" replace />} />
                 <Route path="/settings" element={
@@ -286,6 +298,9 @@ function AppRoutes() {
                 <Route path="/family/meds" element={
                     <ProtectedRoute requiredRole="caregiver"><FamilyMeds /></ProtectedRoute>
                 } />
+                <Route path="/family/meds/manage" element={
+                    <ProtectedRoute requiredRole="caregiver"><ManageMedicines /></ProtectedRoute>
+                } />
                 <Route path="/family/prescription/upload" element={
                     <ProtectedRoute requiredRole="caregiver"><PrescriptionUpload /></ProtectedRoute>
                 } />
@@ -297,6 +312,9 @@ function AppRoutes() {
                 } />
                 <Route path="/family/voice-memos" element={
                     <ProtectedRoute requiredRole="caregiver"><VoiceMemos /></ProtectedRoute>
+                } />
+                <Route path="/family/memories" element={
+                    <ProtectedRoute requiredRole="caregiver"><MemoryBank /></ProtectedRoute>
                 } />
 
                 {/* Caregiver compatibility aliases */}

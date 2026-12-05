@@ -119,6 +119,8 @@ export default function ElderDashboard() {
 
   const actions = [
     { label: t('My medicines'), art: 'pills', onClick: () => navigate('/elder/meds') },
+    { label: t('Talk to AgeWell'), hint: t('Ask, or say "remember that ..."'), art: 'voice', onClick: () => navigate('/elder/assistant') },
+    { label: t('Memory bank'), art: 'together', onClick: () => navigate('/elder/memories') },
     { label: t('How I feel'), art: 'voice', onClick: () => setShowMood(true) },
     {
       label: t('Call family'),

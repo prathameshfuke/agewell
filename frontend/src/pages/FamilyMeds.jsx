@@ -64,7 +64,7 @@ export default function FamilyMeds() {
     const add = () => navigate('/family/prescription/upload')
 
     return (
-        <FamilyPage title="Medications" sub="Doses taken over the last 7 days" back="/family/dashboard" art={pills} action={refresh}>
+        <FamilyPage title="Medications" sub="Doses taken over the last 7 days" back="/family/dashboard" art={pills} action={<div className="flex items-center gap-2">{linkedElderId && <button type="button" onClick={() => navigate('/family/meds/manage')} className="btn-secondary btn-sm">Add or stop</button>}{refresh}</div>}>
             {!linkedElderId ? (
                 <NotLinked text="Link an account to see their medications." />
             ) : (
@@ -79,7 +79,10 @@ export default function FamilyMeds() {
                             <div>
                                 <h2 className="font-serif text-3xl">No medications yet</h2>
                                 <p className="mt-2 max-w-md text-ink-2">Upload a photo of a prescription and we will read the medicines for you to review.</p>
-                                <button type="button" onClick={add} className={`btn-primary btn-sm mt-5 ${lone}`}>Add a prescription</button>
+                                <div className="mt-5 flex flex-wrap gap-3">
+                                    <button type="button" onClick={add} className={`btn-primary btn-sm ${lone}`}>Add a prescription</button>
+                                    <button type="button" onClick={() => navigate('/family/meds/manage')} className={`btn-secondary btn-sm ${lone}`}>Type one in</button>
+                                </div>
                             </div>
                         </section>
                     ) : medications.length > 0 && (
