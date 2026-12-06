@@ -24,6 +24,7 @@ from routes import (
     linking_routes,
     push_routes,
     assistant_routes,
+    digest_routes,
 )
 
 app.register_blueprint(prescription_routes.bp)
@@ -31,6 +32,7 @@ app.register_blueprint(diagnosis_routes.bp)
 app.register_blueprint(linking_routes.bp)
 app.register_blueprint(push_routes.bp)
 app.register_blueprint(assistant_routes.bp)
+app.register_blueprint(digest_routes.bp)
 
 @app.route('/health', methods=['GET'])
 def health_check():

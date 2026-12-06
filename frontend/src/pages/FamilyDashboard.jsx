@@ -12,6 +12,7 @@ import ProfileDropdown from '../components/ProfileDropdown'
 import FamilyPage, { Art, Notice, NotLinked, textBtn } from '../components/family/FamilyPage'
 import CalendarHeatmap from '../components/ui/CalendarHeatmap'
 import RemindersCard from '../components/RemindersCard'
+import DailyDigestCard from '../components/DailyDigestCard'
 import {
     ActivityTimeline,
     EmergencyContactCard,
@@ -284,6 +285,7 @@ export default function FamilyDashboard() {
 
             {/* The one focal element: how is today going */}
             <RemindersCard forCaregiver />
+            <DailyDigestCard elderId={linkedElderId} />
 
             <section aria-labelledby="today-title">
                 <div className="flex items-center justify-between gap-4">

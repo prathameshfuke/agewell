@@ -234,6 +234,11 @@ export const api = {
         })
     },
 
+    getDailyDigest: async (elderId) => {
+        if (!elderId) return { success: false, error: 'elderId is required' }
+        return fetchApi(`/digest/${elderId}`, { method: 'GET' })
+    },
+
     getLinkedCaregivers: async (elderId) => {
         if (!elderId) {
             return { success: false, error: 'elderId is required' }
