@@ -8,7 +8,7 @@ import { supabase } from '../lib/supabase'
 import FamilyPage, { Art, lone } from '../components/family/FamilyPage'
 
 export default function VoiceMemos() {
-    const { user, profile, linkedElderId } = useAuth()
+    const { user, activeRole, linkedElderId } = useAuth()
     const [memos, setMemos] = useState([])
     const [loading, setLoading] = useState(true)
     const [isRecording, setIsRecording] = useState(false)
@@ -22,7 +22,7 @@ export default function VoiceMemos() {
     const timerRef = useRef(null)
     const audioRef = useRef(null)
 
-    const isCaregiver = profile?.role === 'caregiver'
+    const isCaregiver = activeRole === 'caregiver' // profiles.role is legacy and null for newer accounts
     const userId = user?.id
     const linkedElderlyId = linkedElderId
 

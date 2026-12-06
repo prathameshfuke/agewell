@@ -129,13 +129,15 @@ export function AuthProvider({ children }) {
     const setSessionActiveRole = useCallback((role) => {
         const normalizedRole = normalizeRole(role)
 
-        if (normalizedRole) {
-            localStorage.setItem('activeRole', normalizedRole)
-            sessionStorage.setItem('sessionActiveRole', normalizedRole)
-        } else {
-            localStorage.removeItem('activeRole')
-            sessionStorage.removeItem('sessionActiveRole')
-        }
+        try {
+            if (normalizedRole) {
+                localStorage.setItem('activeRole', normalizedRole)
+                sessionStorage.setItem('sessionActiveRole', normalizedRole)
+            } else {
+                localStorage.removeItem('activeRole')
+                sessionStorage.removeItem('sessionActiveRole')
+            }
+        } catch { /* storage blocked: the role lives in state until reload, same as getStoredRole */ }
 
         setActiveRoleState(normalizedRole)
     }, [])

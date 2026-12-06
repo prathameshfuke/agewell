@@ -25,9 +25,9 @@ const EXAMPLES = {
 
 /** The elder's memory bank. Elders and their linked caregivers read and add to the same list. */
 export default function MemoryBank() {
-  const { user, profile, linkedElderId } = useAuth()
+  const { user, activeRole, linkedElderId } = useAuth()
   const { t } = useT()
-  const isCaregiver = profile?.role === 'caregiver'
+  const isCaregiver = activeRole === 'caregiver' // profiles.role is legacy and null for newer accounts
   const elderId = isCaregiver ? linkedElderId : user?.id
   const tr = isCaregiver ? (s) => s : t // caregiver screens stay English
 

@@ -67,10 +67,13 @@ def sos():
     profile = rows[0]
     name = ' '.join(str(profile.get('full_name') or 'Your family member').split())[:80]
 
-    client.table('alerts').insert({
-        'user_id': user_id, 'alert_type': 'health', 'severity': 'critical',
-        'title': 'Emergency: needs help now', 'message': f'{name} pressed the emergency button.',
-    }).execute()
+    try:  # the push and SMS below matter more than the in-app row: never let a DB hiccup stop them
+        client.table('alerts').insert({
+            'user_id': user_id, 'alert_type': 'health', 'severity': 'critical',
+            'title': 'Emergency: needs help now', 'message': f'{name} pressed the emergency button.',
+        }).execute()
+    except Exception:
+        pass
 
     caregivers = get_family_contacts(user_id)
     pushed = push.send([c['id'] for c in caregivers], f'Emergency: {name} needs help',

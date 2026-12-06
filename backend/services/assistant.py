@@ -145,7 +145,8 @@ STOPWORDS = {'the', 'is', 'are', 'was', 'what', 'who', 'where', 'when', 'how', '
 
 
 def _words(text):
-    return {w for w in re.findall(r'\w+', (text or '').lower()) if w not in STOPWORDS and len(w) > 1}
+    # \w alone splits Hindi at every vowel sign (matra); keep the whole Devanagari block except the danda.
+    return {w for w in re.findall(r'[\wऀ-ॣ०-ॿ]+', (text or '').lower()) if w not in STOPWORDS and len(w) > 1}
 
 
 def explicit_memory(text):
@@ -244,5 +245,7 @@ if __name__ == '__main__':
     assert 'Emergency' in basic_answer('I fell in the bathroom', 'en-IN', mems, hi_meds)[0]
     assert '112' in basic_answer('मुझे सीने में दर्द है', 'hi-IN', mems, hi_meds)[0]
     assert 'Metformin' in basic_answer('मेरी दवा कौन सी है', 'hi-IN', mems, hi_meds)[0]
+    hi_mems = [{'category': 'place', 'content': 'मेरा चश्मा अलमारी में है'}, {'category': 'person', 'content': 'दादाजी का नाम रोहन है'}]
+    assert 'अलमारी' in basic_answer('मेरा चश्मा कहाँ है', 'hi-IN', hi_mems, '(none)')[0]   # Hindi lookups used to match nothing
     assert basic_answer('what is the weather', 'en-IN', mems, hi_meds)[1] is None
     print('basic answer checks passed')
