@@ -18,7 +18,7 @@ from services.uploads import read_image
 
 bp = Blueprint('diagnosis', __name__, url_prefix='/api/diagnosis')
 
-MAX_SESSIONS_PER_DAY = 9999
+MAX_SESSIONS_PER_DAY = 5
 
 
 def _clean_name(value):
