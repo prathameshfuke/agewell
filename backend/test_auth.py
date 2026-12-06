@@ -142,6 +142,29 @@ assert r.status_code == 200 and r.json == {'events': 1, 'pushed': 2} and sent ==
 _o.environ['CRON_SECRET'] = 'short'
 assert tc.post('/api/cron/reminders', headers={'X-Cron-Secret': 'short'}).status_code == 401           # weak secret never accepted
 
+# Daily digest: auth gate + counts for the day (stubbed tables)
+from routes import digest_routes as dr
+class _T:
+    def __init__(self, rows): self.rows = rows
+    def __getattr__(self, _n): return lambda *a, **k: self
+    def execute(self): return type('R', (), {'data': self.rows})()
+class _DB:
+    DATA = {'profiles': [{'timezone': 'Asia/Kolkata'}], 'medications': [{'id': 'm1'}],
+            'adherence_logs': [{'status': 'taken'}, {'status': 'taken'}, {'status': 'missed'}],
+            'alerts': [{'title': 'Emergency', 'severity': 'critical'}, {'title': 'Low', 'severity': 'low'}],
+            'diagnosis_sessions': [{'urgency_level': 'GO_NOW'}, {'urgency_level': 'ROUTINE'}],
+            'wellness_checkins': [{'mood': 'good'}, {'mood': 'unwell'}]}
+    def table(self, name): return _T(self.DATA[name])
+d = dr.build_digest(_DB(), ELDER)
+assert d['medicines'] == {'taken': 2, 'missed': 1, 'pending': 0}
+assert d['alerts'] == {'count': 2, 'critical': 1, 'urgent_symptom_checks': 1, 'titles': ['Emergency', 'Low']}
+assert d['checkins'] == {'count': 2, 'unwell': 1}
+dr.get_supabase_client = lambda: _DB()
+assert call('/api/digest/' + ELDER, 'good') == 200       # linked caregiver
+assert call('/api/digest/' + STRANGER, 'good') == 403    # not linked
+assert call('/api/digest/' + ME, 'good') == 403          # elder-side view of own id is not the caregiver digest
+assert call('/api/digest/' + ELDER) == 401
+
 # SOS: only for yourself; phone numbers normalised for SMS
 assert call('/api/sos', 'good', 'post', json={'user_id': ELDER}) == 403
 assert pr._e164('98765 43210') == '+919876543210' and pr._e164('09876543210') == '+919876543210'
