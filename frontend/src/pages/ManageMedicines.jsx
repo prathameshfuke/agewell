@@ -16,9 +16,9 @@ const FOOD = ['Before food', 'After food']
 
 /** Type a medicine in, or stop one. Elders manage their own; caregivers their linked elder's (RLS enforces both). */
 export default function ManageMedicines() {
-  const { profile, user, linkedElderId } = useAuth()
+  const { activeRole, user, linkedElderId } = useAuth()
   const { t } = useT()
-  const isCaregiver = profile?.role === 'caregiver'
+  const isCaregiver = activeRole === 'caregiver' // profiles.role is legacy and null for newer accounts
   const elderId = isCaregiver ? linkedElderId : user?.id
   const tr = isCaregiver ? (s, v) => translate(s, v, 'en') : t
 

@@ -216,3 +216,10 @@ r = web.post('/api/assistant/ask', data={'user_id': uid, 'language': 'hi-IN',
 assert r.status_code == 200 and r.get_json()['needs_text'] and 'लिखकर' in r.get_json()['reply']
 
 print('assistant route checks passed')
+
+from services.groq_service import _infer_urgency  # noqa: E402
+qa = lambda question, answer: {'question': question, 'answer': answer}
+assert _infer_urgency('headache', [qa('Do you have chest pain?', 'no')], '') == 'ROUTINE'  # a "no" is not a symptom
+assert _infer_urgency('headache', [qa('Do you have chest pain?', 'yes')], '') == 'GO_NOW'
+assert _infer_urgency('I cannot breathe', [], '') == 'GO_NOW'
+print('urgency checks passed')

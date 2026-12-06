@@ -301,16 +301,14 @@ OR if enough info:
 
 
 def _infer_urgency(complaint: str, qa_pairs: List[Dict], image_observations: str) -> str:
-    text = " ".join([
-        complaint or "",
-        image_observations or "",
-        " ".join([f"{p.get('question', '')} {p.get('answer', '')}" for p in qa_pairs])
-    ]).lower()
+    # A question only counts when the patient said yes: "Do you have chest pain?" answered no is not chest pain.
+    confirmed = [p.get('question', '') for p in qa_pairs if str(p.get('answer', '')).strip().lower() == 'yes']
+    text = " ".join([complaint or "", image_observations or "", *confirmed]).lower()
 
     urgent_terms = [
         "chest pain", "shortness of breath", "faint", "unconscious",
         "severe bleeding", "coughing blood", "coughing up blood", "blood in cough",
-        "blood in sputum", "stroke", "can not breathe", "very high fever",
+        "blood in sputum", "stroke", "can not breathe", "cannot breathe", "very high fever",
         "सीने में दर्द", "सांस", "साँस", "बेहोश", "खून", "लकवा"
     ]
 
