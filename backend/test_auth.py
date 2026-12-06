@@ -147,6 +147,15 @@ assert call('/api/sos', 'good', 'post', json={'user_id': ELDER}) == 403
 assert pr._e164('98765 43210') == '+919876543210' and pr._e164('09876543210') == '+919876543210'
 assert pr._e164('+44 20 7946 0958') == '+442079460958' and pr._e164('12345') == '' and pr._e164(None) == ''
 
+# Check-in sweep: overdue only after the elder's local check-in time, once per day, and not if checked in today
+from datetime import datetime, timezone as _tz
+_now = datetime(2026, 12, 9, 5, 0, tzinfo=_tz.utc)   # 10:30 in Asia/Kolkata
+_row = {'checkin_time': '10:00:00', 'timezone': 'Asia/Kolkata', 'last_checkin_at': '2026-12-08T09:00:00+00:00'}
+assert pr.is_overdue(_row, _now) and not pr.is_overdue({**_row, 'checkin_time': '11:00'}, _now)
+assert not pr.is_overdue({**_row, 'last_checkin_at': '2026-12-09T04:40:00+00:00'}, _now)
+assert not pr.is_overdue({**_row, 'checkin_alerted_on': '2026-12-09'}, _now) and not pr.is_overdue({**_row, 'checkin_time': None}, _now)
+assert call('/api/cron/checkin-sweep', method='post') == 401         # cron path needs the secret
+
 # Push subscriptions are validated
 from services import push as _push
 for bad in (None, {}, {'endpoint': 'http://x', 'keys': {'p256dh': 'a', 'auth': 'b'}}, {'endpoint': 'https://x', 'keys': {}}):

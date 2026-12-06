@@ -58,6 +58,7 @@ export default function ElderDashboard() {
   const [showMood, setShowMood] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [checkedIn, setCheckedIn] = useState(false)
 
   const countdown = useCountdown(nextMedication?.scheduled_time, lang)
   const firstName = profile?.full_name?.split(' ')[0]
@@ -84,6 +85,11 @@ export default function ElderDashboard() {
     const id = logIdOf(nextMedication)
     if (!id) return setMessage(t('We could not find this dose. Please pull to refresh and try again.'))
     return run(() => meds.markAsTaken(id), t('We could not save that. Check your connection and press the button again.'))
+  }
+
+  const imOkay = async () => {
+    const result = await run(() => api.sendCheckin(userId), t('We could not save that. Please try again.'))
+    if (result?.success) setCheckedIn(true)
   }
 
   const skipIt = () => {
@@ -248,6 +254,9 @@ export default function ElderDashboard() {
           </div>
 
           <aside className="flex min-w-0 flex-col gap-8 lg:col-span-4">
+            <button type="button" onClick={imOkay} disabled={busy || checkedIn} className="btn-primary w-full text-xl lg:order-3">
+              <Check strokeWidth={1.75} aria-hidden="true" /> {checkedIn ? t('Thanks, your family knows you are okay') : t("I'm okay today")}
+            </button>
             <button type="button" onClick={() => navigate('/elder/emergency')} className="btn-danger w-full text-xl lg:order-2">
               <Siren strokeWidth={1.75} aria-hidden="true" /> {t('Emergency')}
             </button>

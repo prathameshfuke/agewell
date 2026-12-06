@@ -262,6 +262,11 @@ export const api = {
         body: JSON.stringify({ user_id: userId })
     }),
 
+    sendCheckin: async (userId) => fetchApi('/checkin', {
+        method: 'POST',
+        body: JSON.stringify({ user_id: userId })
+    }),
+
     // ====== MEDICATIONS ======
     getMedications: async (userId) => {
         if (useSupabase) {
