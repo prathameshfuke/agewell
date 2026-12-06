@@ -20,7 +20,7 @@ UUID_RE = re.compile(r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{
 MAX_JSON_BYTES = 64 * 1024  # JSON bodies are small; only multipart uploads may use the 10 MB app cap
 
 PUBLIC_PATHS = {'/', '/health', '/health/deps'}
-CRON_PATHS = {'/api/cron/reminders'}  # called by Supabase pg_cron with X-Cron-Secret, not a user token
+CRON_PATHS = {'/api/cron/reminders', '/api/cron/checkin-sweep'}  # called by Supabase pg_cron with X-Cron-Secret, not a user token
 SELF_ONLY_KEYS = {'caregiver_id'}                      # must be the caller
 ELDER_KEYS = {'user_id', 'patient_id', 'elder_id', 'elderly_id'}  # caller or a linked elder
 SESSION_KEY = 'session_id'  # diagnosis session: its patient must be the caller or a linked elder
