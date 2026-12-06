@@ -29,6 +29,7 @@ export default function ManageMedicines() {
   const [times, setTimes] = useState(['08:00'])
   const [custom, setCustom] = useState('')
   const [food, setFood] = useState('')
+  const [pills, setPills] = useState('')
   const [saving, setSaving] = useState(false)
   const [savedName, setSavedName] = useState('')
 
@@ -58,6 +59,7 @@ export default function ManageMedicines() {
     const result = await api.addMedication({
       user_id: elderId, name: name.trim(), dosage: dose.trim() || null, dosage_unit: '',
       schedule_times: times, special_instructions: food || null,
+      pills_remaining: pills === '' ? null : Number(pills),
     })
     setSaving(false)
     if (!result.success) return setError('save')
@@ -66,6 +68,7 @@ export default function ManageMedicines() {
     setDose('')
     setTimes(['08:00'])
     setFood('')
+    setPills('')
     load()
   }
 
@@ -119,6 +122,12 @@ export default function ManageMedicines() {
         </div>
         {times.length === 0 && <p className="mt-2 text-lg text-rose-700">{tr('Choose at least one time.')}</p>}
       </fieldset>
+      <label className="block">
+        <span className="text-lg font-bold">{tr('Pills left')} <span className="font-normal text-sage-700">({tr('optional')})</span></span>
+        <input type="number" inputMode="numeric" min="0" max="9999" value={pills} onChange={(e) => setPills(e.target.value)}
+          className="input mt-2 w-40 text-lg" aria-describedby="pills-hint" />
+        <span id="pills-hint" className="mt-1 block text-lg text-sage-700">{tr('We remind you to refill when less than 3 days are left.')}</span>
+      </label>
       <fieldset>
         <legend className="text-lg font-bold">{tr('With food?')} <span className="font-normal text-sage-700">({tr('optional')})</span></legend>
         <div className="mt-2 flex flex-wrap gap-2">
@@ -146,7 +155,7 @@ export default function ManageMedicines() {
               <div className="min-w-0 flex-1">
                 <p className="break-words text-xl font-bold">{m.name}</p>
                 <p className="mt-1 text-lg text-sage-700">
-                  {[m.dosage, m.schedule_times.map(slotLabel).join(', '), m.special_instructions && tr(m.special_instructions)].filter(Boolean).join(' · ')}
+                  {[m.dosage, m.schedule_times.map(slotLabel).join(', '), m.special_instructions && tr(m.special_instructions), m.pills_remaining != null && tr('{n} left', { n: m.pills_remaining })].filter(Boolean).join(' · ')}
                 </p>
               </div>
               <button type="button" onClick={() => stop(m)} className="btn-secondary min-h-12 shrink-0" aria-label={tr('Stop {name}', { name: m.name })}>

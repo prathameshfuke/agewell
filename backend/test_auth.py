@@ -126,9 +126,9 @@ assert call('/api/link/revoke', 'good', 'post', json={'link_id': link}) == 200 a
 import os as _o
 from routes import push_routes as pr
 class _RPC:
-    def __init__(self, rows): self.rows = rows
-    def rpc(self, *_a): return self
-    def execute(self): return type('R', (), {'data': self.rows})()
+    def __init__(self, rows, refill=False): self.rows, self.refill = rows, refill
+    def rpc(self, name, *_a): self.name = name; return self
+    def execute(self): return type('R', (), {'data': self.rows if (self.name == 'refill_tick') == self.refill else []})()
 sent = []
 pr.get_supabase_client = lambda: _RPC([{'kind': 'missed', 'log_id': 'x', 'elder_id': ELDER, 'medication_name': 'Metformin', 'dose_time': '08:00', 'recipients': [ELDER, ME]}])
 pr.push.send = lambda ids, title, body, **k: sent.append((ids, title)) or len(ids)
@@ -139,6 +139,10 @@ assert tc.post('/api/cron/reminders', headers={'X-Cron-Secret': 'wrong'}).status
 assert tc.post('/api/cron/reminders', headers={'Authorization': 'Bearer good'}).status_code == 401   # a user token is not enough
 r = tc.post('/api/cron/reminders', headers={'X-Cron-Secret': 's' * 40})
 assert r.status_code == 200 and r.json == {'events': 1, 'pushed': 2} and sent == [([ELDER, ME], 'Missed dose: Metformin')]
+sent.clear()
+pr.get_supabase_client = lambda: _RPC([{'medication_id': 'm', 'elder_id': ELDER, 'medication_name': 'Metformin', 'pills_remaining': 4, 'recipients': [ELDER, ME]}], refill=True)
+r = tc.post('/api/cron/reminders', headers={'X-Cron-Secret': 's' * 40})    # refill reminder reaches elder and caregiver
+assert r.json['pushed'] == 2 and sent == [([ELDER, ME], 'Refill Metformin soon')], (r.json, sent)
 _o.environ['CRON_SECRET'] = 'short'
 assert tc.post('/api/cron/reminders', headers={'X-Cron-Secret': 'short'}).status_code == 401           # weak secret never accepted
 

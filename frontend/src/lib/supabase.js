@@ -60,6 +60,7 @@ const toMedicationPayload = (medication = {}) => {
         dosage_unit: medication.dosage_unit,
         frequency: nullable(medication.frequency),
         special_instructions: nullable(medication.special_instructions),
+        pills_remaining: medication.pills_remaining,
     }
 
     if (medication.form !== undefined || medication.type !== undefined || medication.user_id) {

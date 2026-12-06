@@ -42,7 +42,13 @@ def reminders_tick():
         else:
             sent += push.send(row['recipients'], f'Missed dose: {name}', f'The {at} dose was not marked as taken.',
                               url='/', tag=f"missed-{row['log_id']}")
-    return jsonify({'events': len(rows), 'pushed': sent})
+    low = get_supabase_client().rpc('refill_tick', {}).execute().data or []
+    for row in low:
+        n = row['pills_remaining']
+        sent += push.send(row['recipients'], f"Refill {row['medication_name']} soon",
+                          f"Only {n} {'pill' if n == 1 else 'pills'} left, less than 3 days of doses.",
+                          url='/elder/meds', tag=f"refill-{row['medication_id']}")
+    return jsonify({'events': len(rows) + len(low), 'pushed': sent})
 
 
 def _e164(phone):
