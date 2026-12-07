@@ -215,6 +215,11 @@ r = web.post('/api/assistant/ask', data={'user_id': uid, 'language': 'hi-IN',
              content_type='multipart/form-data')
 assert r.status_code == 200 and r.get_json()['needs_text'] and 'लिखकर' in r.get_json()['reply']
 
+assistant.transcribe = lambda *_: ('मुझे चक्कर आ रहे हैं', 'hi-IN', 'sarvam')
+r = web.post('/api/assistant/transcribe', data={'audio': (io.BytesIO(b'opus'), 'speech.webm', 'audio/webm')},
+             content_type='multipart/form-data')
+assert r.status_code == 200 and r.get_json()['text'] == 'मुझे चक्कर आ रहे हैं'
+
 print('assistant route checks passed')
 
 from services.groq_service import _infer_urgency  # noqa: E402

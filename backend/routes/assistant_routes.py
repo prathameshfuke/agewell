@@ -27,6 +27,20 @@ def _history(raw):
     return [t for t in turns if t['content']]
 
 
+@bp.route('/transcribe', methods=['POST'])
+def transcribe():
+    """Speech to text only (symptom screen, when the browser's own recognition does not work)."""
+    audio = request.files.get('audio')
+    data = audio.read(MAX_AUDIO_BYTES + 1) if audio else b''
+    if not data or len(data) > MAX_AUDIO_BYTES:
+        return jsonify({'error': 'Please record up to 30 seconds and try again.'}), 400
+    try:
+        text, _, _ = assistant.transcribe(data, audio.filename or 'speech.webm', audio.mimetype or 'audio/webm')
+    except RuntimeError:
+        return jsonify({'error': 'Voice typing is not available right now. Please type instead.'}), 422
+    return jsonify({'success': True, 'text': text})
+
+
 @bp.route('/ask', methods=['POST'])
 def ask():
     """Multipart (audio file in 'audio') or JSON/form 'text', plus user_id, language (hi-IN/en-IN/...), history."""

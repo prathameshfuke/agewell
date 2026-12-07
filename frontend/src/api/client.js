@@ -617,6 +617,12 @@ export const api = {
     },
 
     // ====== VOICE ASSISTANT (backend: Sarvam with Groq/Bhashini fallbacks) ======
+    transcribe: async (audio) => {
+        const body = new FormData()
+        body.append('audio', audio, `speech.${(audio.type || '').includes('mp4') ? 'm4a' : 'webm'}`)
+        return fetchApi('/assistant/transcribe', { method: 'POST', body })
+    },
+
     // Pass text (from the browser's own speech recognition, free) or an audio Blob (server transcribes).
     askAssistant: async (userId, { text, audio, language, history }) => {
         const body = new FormData()

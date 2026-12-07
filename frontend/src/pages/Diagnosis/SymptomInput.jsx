@@ -14,7 +14,7 @@ const DIAGNOSIS_COMPLAINT_DRAFT_KEY = 'agewell_diagnosis_complaint_draft'
 const SPEECH_CONNECTORS = new Set(['and', 'or', 'but', 'then', 'because'])
 
 function normalizeSpeechToken(token) {
-    return (token || '').toLowerCase().replace(/^[^a-z0-9']+|[^a-z0-9']+$/g, '')
+    return (token || '').toLowerCase().replace(/^[^\p{L}\p{M}\p{N}']+|[^\p{L}\p{M}\p{N}']+$/gu, '')
 }
 
 function compactSpeechPrefixes(tokens) {
@@ -141,6 +141,16 @@ export default function SymptomInput() {
     const recognitionRef = useRef(null)
     const voiceBaseRef = useRef('')
     const voiceTranscriptRef = useRef('')
+    const recorderRef = useRef(null)
+    // Some browsers expose speech recognition with no working service behind it: then record for the server.
+    const useServerStt = useRef(!(window.SpeechRecognition || window.webkitSpeechRecognition))
+
+    useEffect(() => () => {
+        if (recorderRef.current?.state === 'recording') {
+            recorderRef.current.onstop = null
+            recorderRef.current.stream.getTracks().forEach((track) => track.stop())
+        }
+    }, [])
 
     const patientId = useMemo(() => {
         if (activeRole === 'caregiver') return linkedElderId
@@ -186,7 +196,16 @@ export default function SymptomInput() {
         }
 
         recognition.onend = () => setListening(false)
-        recognition.onerror = () => setListening(false)
+        recognition.onerror = (event) => {
+            setListening(false)
+            if (event.error === 'aborted' || event.error === 'no-speech') return
+            if (event.error === 'not-allowed') {
+                setError('Please allow the microphone for AgeWell, then try again.')
+                return
+            }
+            useServerStt.current = true
+            setError('Please press Voice Input and speak again.')
+        }
 
         recognitionRef.current = recognition
 
@@ -199,21 +218,47 @@ export default function SymptomInput() {
         }
     }, [updateComplaintFromVoice])
 
-    const toggleVoiceInput = () => {
-        if (!recognitionRef.current) {
-            setError('Voice input is not supported on this browser.')
+    const recordForServer = async () => {
+        let stream
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+        } catch {
+            setError('Please allow the microphone for AgeWell, then try again.')
             return
         }
+        const recorder = new MediaRecorder(stream)
+        const chunks = []
+        const timer = setTimeout(() => recorder.state === 'recording' && recorder.stop(), 30000)
+        recorder.ondataavailable = (event) => event.data.size && chunks.push(event.data)
+        recorder.onstop = async () => {
+            clearTimeout(timer)
+            stream.getTracks().forEach((track) => track.stop())
+            setListening(false)
+            const result = await api.transcribe(new Blob(chunks, { type: recorder.mimeType || 'audio/webm' }))
+            if (result.text) updateComplaintFromVoice(result.text)
+            else setError(result.error || 'We could not hear anything. Please try again.')
+        }
+        recorderRef.current = recorder
+        recorder.start()
+        setListening(true)
+    }
 
+    const toggleVoiceInput = () => {
         setError('')
         if (listening) {
-            recognitionRef.current.stop()
+            if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
+            else recognitionRef.current?.stop()
             setListening(false)
             return
         }
 
         voiceBaseRef.current = cleanComplaintText(complaint)
         voiceTranscriptRef.current = ''
+
+        if (useServerStt.current) {
+            recordForServer()
+            return
+        }
 
         try {
             recognitionRef.current.lang = voiceLang

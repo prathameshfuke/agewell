@@ -38,6 +38,7 @@ RATE_LIMITS = {
     '/api/link/join': (30, 600),
     '/api/sos': (5, 600),
     '/api/push/subscribe': (20, 600),
+    '/api/assistant/transcribe': (30, 600),
     '/api/assistant/ask': (30, 600),  # each turn can spend Sarvam credits
 }
 
