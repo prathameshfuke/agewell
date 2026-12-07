@@ -45,7 +45,7 @@ function useCountdown(iso, lang) {
 export default function ElderDashboard() {
   const navigate = useNavigate()
   const reduce = useReducedMotion()
-  const { user, profile } = useAuth()
+  const { user, profile, refreshProfile } = useAuth()
   const userId = user?.id
   const { t, lang } = useT()
 
@@ -58,7 +58,10 @@ export default function ElderDashboard() {
   const [showMood, setShowMood] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
-  const [checkedIn, setCheckedIn] = useState(false)
+  const [tapped, setCheckedIn] = useState(false)
+  // Saved check-ins must survive a reload: today's timestamp on the profile counts too.
+  const checkedIn = tapped || (Boolean(profile?.last_checkin_at) &&
+    new Date(profile.last_checkin_at).toDateString() === new Date().toDateString())
 
   const countdown = useCountdown(nextMedication?.scheduled_time, lang)
   const firstName = profile?.full_name?.split(' ')[0]
@@ -89,7 +92,10 @@ export default function ElderDashboard() {
 
   const imOkay = async () => {
     const result = await run(() => api.sendCheckin(userId), t('We could not save that. Please try again.'))
-    if (result?.success) setCheckedIn(true)
+    if (result?.success) {
+      setCheckedIn(true)
+      refreshProfile()
+    }
   }
 
   const skipIt = () => {

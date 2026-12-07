@@ -41,7 +41,8 @@ export default function VoiceAssistant() {
   const endRef = useRef(null)
   const inputRef = useRef(null)
 
-  useEffect(() => endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), [turns])
+  // Braces matter: newer browsers return a Promise from scrollIntoView, and React would call it as the cleanup.
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [turns])
   useEffect(() => () => {
     recognitionRef.current?.abort()
     if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
