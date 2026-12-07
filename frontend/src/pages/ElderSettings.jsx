@@ -12,6 +12,22 @@ export default function ElderSettings() {
   const [contact, setContact] = useState({ name: '', phone: '' })
   const [status, setStatus] = useState({ kind: '', text: '' })
   const [saving, setSaving] = useState(false)
+  const [checkinTime, setCheckinTime] = useState('')
+  const [checkinNote, setCheckinNote] = useState('')
+
+  useEffect(() => { setCheckinTime((profile?.checkin_time || '').slice(0, 5)) }, [profile?.checkin_time])
+
+  const saveCheckin = async (time) => {
+    setCheckinNote('')
+    try {
+      await db.profiles.update(user.id, { checkin_time: time || null })
+      await refreshProfile?.()
+      setCheckinTime(time)
+      setCheckinNote(time ? `Saved. Your family is told if you have not tapped "I'm okay" by ${time}.` : 'Check-in alerts are off.')
+    } catch {
+      setCheckinNote('We could not save that. Check your connection and try again.')
+    }
+  }
   const [confirmLogout, setConfirmLogout] = useState(false)
 
   useEffect(() => {
@@ -113,6 +129,20 @@ export default function ElderSettings() {
             {status.text && (
               <p role={status.kind === 'error' ? 'alert' : 'status'} className={`text-lg font-bold ${status.kind === 'error' ? 'text-rose-700' : 'text-emerald-700'}`}>{status.text}</p>
             )}
+          </form>
+        </section>
+
+        <section className="card" aria-labelledby="checkin-h">
+          <h2 id="checkin-h" className="text-2xl">Daily check-in</h2>
+          <p className="measure mt-1 text-lg text-sage-600">If you have not tapped "I'm okay today" by this time, your linked caregivers get an alert.</p>
+          <form onSubmit={(e) => { e.preventDefault(); saveCheckin(checkinTime) }} className="mt-5 space-y-4">
+            <label htmlFor="checkin-time" className="mb-1 block text-lg font-bold">Check in by</label>
+            <input id="checkin-time" type="time" required className="input" value={checkinTime} onChange={(e) => setCheckinTime(e.target.value)} />
+            <div className="btn-row">
+              <button type="submit" className="btn-primary">Save time</button>
+              {profile?.checkin_time && <button type="button" onClick={() => saveCheckin('')} className="btn-secondary">Turn off</button>}
+            </div>
+            {checkinNote && <p role="status" className="text-lg font-bold">{checkinNote}</p>}
           </form>
         </section>
       </Split>
